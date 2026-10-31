@@ -1,5 +1,5 @@
 // Shared HTTP layer. Every backend call goes through request() so auth,
-// timeout, and error shape stay consistent. Never log bodies here —
+// timeout, and error shape stay consistent. Never log bodies here:
 // they may carry passwords or ballot choices.
 import { API_TIMEOUT_MS, TOKEN_KEY, apiUrl } from "./config.js";
 

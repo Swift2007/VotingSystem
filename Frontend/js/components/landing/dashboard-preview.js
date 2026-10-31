@@ -1,4 +1,4 @@
-import { refreshIcons } from "../icons.js";
+import { refreshIcons } from "../../shared/icons.js";
 
 export function dashboardPreview() {
   const html = `
@@ -32,7 +32,7 @@ export function dashboardPreview() {
             </div>
             <div class="election-row">
               <div class="election-text">
-                <span class="election-title">Faculty Rep — Science</span>
+                <span class="election-title">Faculty Rep: Science</span>
                 <span class="election-date">Opens 12 May</span>
               </div>
               <span class="status status-upcoming">Upcoming</span>

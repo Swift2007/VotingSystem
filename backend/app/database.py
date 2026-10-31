@@ -85,6 +85,11 @@ def init_db() -> None:
 
     if engine.dialect.name == "sqlite":
         with engine.begin() as conn:
+            # No migration framework yet: add users.email to databases created before it existed.
+            columns = {row[1] for row in conn.execute(text("PRAGMA table_info(users)"))}
+            if "email" not in columns:
+                conn.execute(text("ALTER TABLE users ADD COLUMN email TEXT"))
+                conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email ON users(email)"))
             for table in APPEND_ONLY_TABLES:
                 for op in ("UPDATE", "DELETE"):
                     conn.execute(text(

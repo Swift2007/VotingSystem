@@ -100,7 +100,7 @@ def delete_candidate(db: Session, actor: User, election_id: int, candidate_id: i
 
 # ------------------------------------------------------------------ voter list
 def add_voters(db: Session, actor: User, election_id: int, student_ids: list[str]) -> dict[str, list[str]]:
-    """Make students eligible. Allowed until the election closes; never removes anyone."""
+    """Legacy: every student is already eligible, so this only records extra rows. Not used by the UI."""
     election = get_election(db, election_id)
     if effective_status(election) == "closed":
         raise Conflict("This election is closed")
@@ -192,3 +192,31 @@ def set_user_role(db: Session, actor: User, student_id: str, role: str) -> User:
 
 def audit_entries(db: Session, limit: int = 200, offset: int = 0) -> list[AuditLog]:
     return list(db.scalars(select(AuditLog).order_by(AuditLog.id.desc()).offset(offset).limit(limit)))
+
+
+# ----------------------------------------------------------------------- stats
+def system_stats(db: Session) -> dict:
+    """Users by role, elections by status, votes cast and chain size (aggregate counts only)."""
+    from sqlalchemy import func
+
+    from app.models import ChainBlock, VoterStatus
+
+    by_role = dict(db.execute(select(User.role, func.count()).group_by(User.role)).all())
+    elections = list(db.scalars(select(Election).order_by(Election.id)))
+    by_status = {"upcoming": 0, "open": 0, "closed": 0}
+    open_elections = []
+    for e in elections:
+        state = effective_status(e)
+        by_status[state] += 1
+        if state == "open":
+            voted = db.scalar(select(func.count()).select_from(VoterStatus).where(VoterStatus.election_id == e.id)) or 0
+            open_elections.append({"id": e.id, "title": e.title, "closes_at": e.closes_at, "votes_cast": voted})
+    return {
+        "users_total": sum(by_role.values()),
+        "users_by_role": by_role,
+        "elections_total": len(elections),
+        "elections_by_status": by_status,
+        "open_elections": open_elections,
+        "votes_cast_total": db.scalar(select(func.count()).select_from(VoterStatus)) or 0,
+        "blocks_total": db.scalar(select(func.count()).select_from(ChainBlock)) or 0,
+    }

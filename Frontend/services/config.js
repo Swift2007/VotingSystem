@@ -1,9 +1,9 @@
 // Frontend API base URL.
 //
-// Resolution order: <meta name="api-base"> → window.__VOTEX_API_BASE → "".
+// Resolution order: <meta name="api-base"> → window.__VOTEX_API_BASE →
+// local-dev default (page on localhost/127.0.0.1 → same host, port 8000) → "".
 // Empty string means same-origin, which is correct once frontend and
-// backend share a host. Set the meta tag for local dev, e.g.
-// <meta name="api-base" content="http://127.0.0.1:8000">.
+// backend share a host (production).
 //
 // Note: cross-origin dev also needs FastAPI CORSMiddleware on the backend.
 
@@ -19,13 +19,21 @@ const fromGlobal =
     ? window.__VOTEX_API_BASE.trim()
     : "";
 
+/** Local dev: static server on any port, FastAPI on :8000 of the same host. */
+const localDefault =
+  typeof window !== "undefined" &&
+  ["localhost", "127.0.0.1"].includes(window.location.hostname) &&
+  window.location.port !== "8000"
+    ? `${window.location.protocol}//${window.location.hostname}:8000`
+    : "";
+
 /** Avoid double slashes when joining base + path. */
 function stripTrailingSlash(value) {
   return value.endsWith("/") && value.length > 1 ? value.slice(0, -1) : value;
 }
 
 /** Resolved API origin, e.g. "http://127.0.0.1:8000" or "" for same-origin. */
-export const API_BASE = stripTrailingSlash(fromMeta || fromGlobal || "");
+export const API_BASE = stripTrailingSlash(fromMeta || fromGlobal || localDefault);
 
 /** Default per-request timeout; http.js aborts slower requests. */
 export const API_TIMEOUT_MS = 10000;

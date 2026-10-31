@@ -1,0 +1,12 @@
+/* Administration pages (extends chain.css helpers). */
+.admin-form {
+  background: var(--card);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-card);
+  padding: 14px;
+  margin-bottom: 8px;
+}
+
+section + section {
+  margin-top: 24px;
+}

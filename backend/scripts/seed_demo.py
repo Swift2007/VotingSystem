@@ -6,7 +6,7 @@ Creates (password for every account: demo-password):
   admin       election_admin
   sysadmin    system_admin
   auditor     auditor
-  student01 … student10   students, all eligible
+  student01 … student10   students (every student can vote, no voter list)
 and an election "Student Council 2026 (demo)" that is OPEN for 2 hours, with
 candidates for President and Treasurer.
 
@@ -55,7 +55,6 @@ def main() -> None:
                                ("Chipo Banda", "Treasurer"), ("Daniel Mwale", "Treasurer"),
                                ("Esther Zulu", "Treasurer")]:
             admin_service.add_candidate(db, admin, election.id, name, position, f"Manifesto of {name}.")
-        admin_service.add_voters(db, admin, election.id, [f"student{i:02d}" for i in range(1, 11)])
 
         # Open it right away (a real admin would wait for opens_at).
         election.opens_at = utcnow() - timedelta(seconds=1)

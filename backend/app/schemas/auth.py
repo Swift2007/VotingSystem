@@ -16,6 +16,7 @@ class AuthCredentials(BaseModel):
 
 class RegisterRequest(AuthCredentials):
     full_name: str = Field(default="", max_length=120)
+    email: str | None = Field(default=None, max_length=200, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 class LoginRequest(AuthCredentials):
@@ -27,6 +28,7 @@ class UserResponse(BaseModel):
 
     id: int
     student_id: str
+    email: str | None = None
     full_name: str
     role: str
 

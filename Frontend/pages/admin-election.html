@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8f8f6">
+    <meta name="description" content="Manage election on VoteX.">
+    <title>Manage election | VoteX</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="../assets/logo/logo.svg">
+    <link rel="stylesheet" href="../css/tokens.css">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/shared/app-shell.css">
+    <link rel="stylesheet" href="../css/shared/forms.css">
+    <link rel="stylesheet" href="../css/pages/dashboard.css">
+    <link rel="stylesheet" href="../css/pages/chain.css">
+    <link rel="stylesheet" href="../css/pages/admin.css">
+    <script type="module" src="../js/shared/router.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar" aria-label="Account navigation">
+        <a class="brand" href="../index.html" aria-label="VoteX home">
+          <span class="brand-mark" aria-hidden="true"><img class="brand-logo" src="../assets/logo/logo.svg" alt=""></span>
+          <span>VoteX</span>
+        </a>
+        <nav aria-label="Primary">
+          <ul class="side-nav">
+            <li><a href="./dashboard.html"><i data-lucide="layout-dashboard" aria-hidden="true"></i>Dashboard</a></li>
+            <li><a href="./election.html"><i data-lucide="vote" aria-hidden="true"></i>Elections</a></li>
+            <li><a href="./my-receipts.html"><i data-lucide="receipt-text" aria-hidden="true"></i>My Receipts</a></li>
+            <li><a href="./verify-receipt.html"><i data-lucide="shield-check" aria-hidden="true"></i>Verify Receipt</a></li>
+            <li><a href="./results.html"><i data-lucide="trophy" aria-hidden="true"></i>Results</a></li>
+            <li><a href="./profile.html"><i data-lucide="user" aria-hidden="true"></i>Profile</a></li>
+          </ul>
+        </nav>
+        <a class="sign-out" href="../index.html"><i data-lucide="log-out" aria-hidden="true"></i>Sign out</a>
+      </aside>
+
+      <div class="main-col">
+        <header class="topbar">
+          <nav class="crumbs" aria-label="Breadcrumb">
+            <a href="./admin.html">Administration</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page" id="crumb-title">Election</span>
+          </nav>
+          <p class="account-avatar" aria-label="Signed in">··</p>
+        </header>
+
+        <main class="page" aria-labelledby="page-title">
+          <h1 id="page-title">Election</h1>
+          <p class="page-sub" id="election-meta"></p>
+          <p class="form-note" id="action-note" role="status" hidden></p>
+
+          <ul class="stats-grid" id="turnout" aria-label="Turnout"></ul>
+
+          <section aria-labelledby="life-title">
+            <h2 class="section-title" id="life-title">Lifecycle</h2>
+            <div class="lifecycle" id="lifecycle"></div>
+          </section>
+
+          <section aria-labelledby="cand-title" id="cand-section">
+            <h2 class="section-title" id="cand-title">Candidates</h2>
+            <ul class="admin-list" id="cand-list"></ul>
+            <form class="admin-form" id="cand-form" novalidate>
+              <label>Name <input id="cand-name" type="text" maxlength="120" required></label>
+              <label>Position <input id="cand-position" type="text" maxlength="80" required placeholder="President"></label>
+              <label class="wide">Manifesto <input id="cand-manifesto" type="text" maxlength="5000"></label>
+              <button class="button button-primary" type="submit">Add candidate</button>
+            </form>
+          </section>
+
+          <p class="field-note">Every registered student can vote. There is no voter list to maintain.</p>
+
+          <p><a class="inline-link" id="chain-link" href="./chain.html">Open this election in the blockchain explorer →</a></p>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

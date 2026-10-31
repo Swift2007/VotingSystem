@@ -49,7 +49,7 @@ def list_candidates(election_id: int, db: DbSession) -> list[CandidateOut]:
 def my_state(election_id: int, user: CurrentUser, db: DbSession) -> VoterStateOut:
     """Is the signed-in user eligible, and have they voted? (Never *how*.)"""
     election_service.get_election(db, election_id)
-    return VoterStateOut(election_id=election_id, **election_service.voter_state(db, election_id, user.id))
+    return VoterStateOut(election_id=election_id, **election_service.voter_state(db, election_id, user))
 
 
 @router.post("/{election_id}/vote", response_model=VoteResponse, status_code=201)

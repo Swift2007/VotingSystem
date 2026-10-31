@@ -49,3 +49,21 @@
   cursor: default;
   text-decoration: none;
 }
+
+.demo-accounts {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--border, #d4d4d8);
+  border-radius: 10px;
+  font-size: 0.875rem;
+}
+
+.demo-accounts summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.demo-accounts ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}

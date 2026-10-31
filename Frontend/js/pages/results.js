@@ -1,5 +1,5 @@
-// Results: GET /results via services/, rendered as .result-election sections.
-// Published totals only — the backend 404s open elections, which render as
+// Results: GET /elections/{id}/results via services/, rendered as .result-election sections.
+// Published totals only, the backend 404s open elections, which render as
 // the locked "Not yet published" card. Static demo HTML stays when the
 // backend is unreachable, so the page still previews offline.
 import { refreshIcons } from "../shared/icons.js";
@@ -25,9 +25,9 @@ function paintBars(scope = document) {
 
 paintBars();
 
-/** One published election section (winner card + per-candidate bars). */
+/** One published election: a block per position with winner(s) + per-candidate bars. */
 function resultSection(item) {
-  const total = Number(item?.total_ballots ?? item?.total ?? 1);
+  const total = Number(item?.total_ballots) || 1;
   const section = document.createElement("section");
   section.className = "result-election";
 
@@ -38,28 +38,32 @@ function resultSection(item) {
   h2.textContent = item?.title ?? "Election";
   const meta = document.createElement("p");
   meta.className = "receipt-meta";
-  meta.textContent = item?.meta ?? `Closed · ${total} ballots`;
+  meta.textContent = `Closed · ${item?.total_ballots ?? 0} ballots`;
   titleWrap.append(h2, meta);
   const pill = document.createElement("span");
   pill.className = "pill pill-counted";
   pill.textContent = "Published";
   head.append(titleWrap, pill);
-
   section.appendChild(head);
 
-  const rows = Array.isArray(item?.candidates) ? item.candidates : [];
-  if (rows.length > 0) {
-    const winner = rows[0];
+  for (const pos of Array.isArray(item?.positions) ? item.positions : []) {
+    const rows = Array.isArray(pos?.candidates) ? pos.candidates : [];
+    const posTitle = document.createElement("h3");
+    posTitle.textContent = pos?.position ?? "Position";
+    section.appendChild(posTitle);
+
+    const winners = rows.filter((r) => (pos.winner_ids ?? []).includes(r.candidate_id));
     const winnerCard = document.createElement("p");
     winnerCard.className = "winner-card";
     const strong = document.createElement("strong");
-    strong.textContent = `Winner — ${winner?.name ?? "—"}`;
+    strong.textContent = pos?.tie
+      ? `Tie: ${winners.map((w) => w.full_name).join(", ")}`
+      : `Winner: ${winners[0]?.full_name ?? "n/a"}`;
     const sub = document.createElement("span");
     sub.className = "winner-sub";
-    sub.textContent = `${winner?.votes ?? 0} votes`;
+    sub.textContent = `${winners[0]?.votes ?? 0} votes`;
     const wrap = document.createElement("span");
     wrap.append(strong, sub);
-    winnerCard.textContent = "";
     winnerCard.append(wrap);
 
     const bars = document.createElement("ul");
@@ -69,7 +73,7 @@ function resultSection(item) {
       const barRow = document.createElement("div");
       barRow.className = "bar-row";
       const name = document.createElement("span");
-      name.textContent = row?.name ?? "—";
+      name.textContent = row?.full_name ?? "n/a";
       const count = document.createElement("span");
       count.textContent = `${row?.votes ?? 0}`;
       barRow.append(name, count);
@@ -92,17 +96,23 @@ function resultSection(item) {
   return section;
 }
 
-// API-first: append published results only when the backend answers.
-// Expected: an array, or { results: [...] }. Anything else keeps demo HTML.
+// Replace the static preview sections with whatever the backend has published.
 try {
-  const data = await listResults();
-  const items = Array.isArray(data) ? data : data?.results;
+  const items = await listResults();
   const page = document.querySelector(".page");
-  if (Array.isArray(items) && items.length > 0 && page) {
+  if (page) {
+    page.querySelectorAll(".result-election").forEach((node) => node.remove());
+    if (items.length === 0) {
+      const none = document.createElement("p");
+      none.className = "page-sub";
+      none.textContent = "No results have been published yet.";
+      page.appendChild(none);
+    }
     for (const item of items) page.appendChild(resultSection(item));
     paintBars(page);
     refreshIcons();
   }
-} catch {
-  // status 0 (backend missing/offline): static demo HTML remains as preview.
+} catch (error) {
+  if (error?.status === 401) window.location.href = "./sign-in.html";
+  // Otherwise (offline): static preview HTML remains.
 }

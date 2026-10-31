@@ -1,4 +1,4 @@
-// Self-hosted icons (Lucide, ISC — see assets/icons/). Inline replacement runs
+// Self-hosted icons (Lucide, ISC, see assets/icons/). Inline replacement runs
 // synchronously: no CDN, no flash, works offline and from file://.
 // Add new icons to ICONS (inner SVG markup) and drop the .svg in assets/icons/.
 const ICONS = {

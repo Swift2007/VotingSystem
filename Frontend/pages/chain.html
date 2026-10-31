@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8f8f6">
+    <meta name="description" content="Blockchain on VoteX.">
+    <title>Blockchain | VoteX</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="../assets/logo/logo.svg">
+    <link rel="stylesheet" href="../css/tokens.css">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/shared/app-shell.css">
+    <link rel="stylesheet" href="../css/shared/forms.css">
+    <link rel="stylesheet" href="../css/pages/dashboard.css">
+    <link rel="stylesheet" href="../css/pages/chain.css">
+    <script type="module" src="../js/shared/router.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar" aria-label="Account navigation">
+        <a class="brand" href="../index.html" aria-label="VoteX home">
+          <span class="brand-mark" aria-hidden="true"><img class="brand-logo" src="../assets/logo/logo.svg" alt=""></span>
+          <span>VoteX</span>
+        </a>
+        <nav aria-label="Primary">
+          <ul class="side-nav">
+            <li><a href="./dashboard.html"><i data-lucide="layout-dashboard" aria-hidden="true"></i>Dashboard</a></li>
+            <li><a href="./election.html"><i data-lucide="vote" aria-hidden="true"></i>Elections</a></li>
+            <li><a href="./my-receipts.html"><i data-lucide="receipt-text" aria-hidden="true"></i>My Receipts</a></li>
+            <li><a href="./verify-receipt.html"><i data-lucide="shield-check" aria-hidden="true"></i>Verify Receipt</a></li>
+            <li><a href="./results.html"><i data-lucide="trophy" aria-hidden="true"></i>Results</a></li>
+            <li><a href="./profile.html"><i data-lucide="user" aria-hidden="true"></i>Profile</a></li>
+          </ul>
+        </nav>
+        <a class="sign-out" href="../index.html"><i data-lucide="log-out" aria-hidden="true"></i>Sign out</a>
+      </aside>
+
+      <div class="main-col">
+        <header class="topbar">
+          <nav class="crumbs" aria-label="Breadcrumb">
+            <span aria-current="page">Blockchain</span>
+          </nav>
+          <p class="account-avatar" aria-label="Signed in">··</p>
+        </header>
+
+        <main class="page" aria-labelledby="page-title">
+          <h1 id="page-title">Blockchain explorer</h1>
+          <p class="page-sub">Every ballot becomes a hash inside a block. Each block points at the one before it, so changing anything breaks the chain.</p>
+
+          <div class="chain-toolbar">
+            <label for="election-select">Election</label>
+            <select id="election-select"></select>
+            <button class="button button-outline button-small" id="verify-btn" type="button">Verify chain</button>
+          </div>
+
+          <ul class="stats-grid" id="chain-stats" aria-label="Chain status"></ul>
+          <p class="form-note" id="chain-note" role="status" hidden></p>
+
+          <section aria-labelledby="verify-title" id="verify-panel" hidden>
+            <h2 class="section-title" id="verify-title">Integrity check</h2>
+            <div id="verify-result"></div>
+          </section>
+
+          <section aria-labelledby="blocks-title">
+            <h2 class="section-title" id="blocks-title">Blocks</h2>
+            <ol class="block-chain" id="block-list"></ol>
+          </section>
+
+          <section aria-labelledby="detail-title" id="detail-panel" hidden>
+            <h2 class="section-title" id="detail-title">Block detail</h2>
+            <div id="block-detail"></div>
+          </section>
+
+          <section aria-labelledby="tamper-title" id="tamper-panel" hidden>
+            <h2 class="section-title" id="tamper-title">Tamper demo (system admin)</h2>
+            <p class="page-sub">Corrupt one node's copy, then run “Verify chain” to see it caught by the majority. “Repair” copies the majority chain back.</p>
+            <div class="tamper-row">
+              <label>Node <select id="tamper-node"></select></label>
+              <label>Block height <input id="tamper-height" type="number" min="0" value="1"></label>
+              <label>Mode
+                <select id="tamper-mode">
+                  <option value="edit">edit (change a transaction)</option>
+                  <option value="remine">remine (rewrite + re-mine)</option>
+                  <option value="drop">drop (delete the block)</option>
+                </select>
+              </label>
+              <button class="button button-primary button-small" id="tamper-btn" type="button">Tamper</button>
+              <button class="button button-outline button-small" id="resync-btn" type="button">Repair (resync)</button>
+            </div>
+            <p class="form-note" id="tamper-note" role="status" hidden></p>
+          </section>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

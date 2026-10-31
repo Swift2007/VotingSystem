@@ -70,10 +70,11 @@ def test_concurrent_submissions_create_exactly_one_ballot(h, admin, app):
         assert db.query(VoterStatus).count() == 1
 
 
-def test_ineligible_and_non_student_cannot_vote(h, admin):
+def test_every_student_can_vote_but_staff_cannot(h, admin):
     eid, cands = setup_open(h, admin, "s1")
-    outsider = h.user("s2")
-    assert h.vote(outsider, eid, ballot(cands)).status_code == 403
+    newcomer = h.user("s2")  # never added to any list
+    assert h.client.get(f"/elections/{eid}/me", headers=newcomer).json()["eligible"] is True
+    assert h.vote(newcomer, eid, ballot(cands)).status_code == 201
     assert h.vote(admin, eid, ballot(cands)).status_code == 403
 
 

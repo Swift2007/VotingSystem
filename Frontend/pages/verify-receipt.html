@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f8f8f6">
     <meta name="description" content="Verify a VoteX receipt code to confirm the ballot was counted.">
-    <title>Verify Receipt — VoteX</title>
+    <title>Verify Receipt | VoteX</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="../css/shared/app-shell.css">
     <link rel="stylesheet" href="../css/shared/forms.css">
     <link rel="stylesheet" href="../css/pages/verify-receipt.css">
+    <link rel="stylesheet" href="../css/pages/chain.css">
     <script type="module" src="../js/shared/router.js"></script>
   </head>
   <body>
@@ -71,17 +72,18 @@
 
             <div class="result result-ok" id="result-ok" role="status" hidden>
               <p class="result-icon" aria-hidden="true"><span>✓</span></p>
-              <h2>Receipt valid — ballot counted</h2>
-              <p id="result-election">Sports Captain · voted 28 Apr 2026</p>
+              <h2 id="result-title">Receipt valid</h2>
+              <p id="result-election"></p>
+              <p id="result-status"></p>
+              <div id="proof"></div>
               <p class="result-note">This receipt proves counting. It does not reveal the candidate.</p>
             </div>
 
             <div class="result result-bad" id="result-bad" role="alert" hidden>
               <h2>No ballot matches this code</h2>
-              <p>Check the code and try again. Codes use only letters A–Z and digits 0–9.</p>
+              <p>Check the code and try again. Codes use only letters A to Z and digits 0 to 9.</p>
             </div>
 
-            <p class="demo-note">Demo data — try <button class="inline-link link-button" type="button" data-fill="VC · 7QK4 · 93X2 · 2H8P">VC · 7QK4 · 93X2 · 2H8P</button></p>
           </section>
         </main>
       </div>

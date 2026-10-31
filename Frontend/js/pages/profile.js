@@ -27,7 +27,7 @@ try {
     if (slot) slot.textContent = regno;
   }
 } catch {
-  // Storage unavailable — demo defaults already cover it.
+  // Storage unavailable, demo defaults already cover it.
 }
 
 // Live confirmation: show the backend-known student ID when no recap exists.
@@ -40,7 +40,7 @@ try {
     if (slot && profile?.student_id) slot.textContent = profile.student_id;
   }
 } catch {
-  // Offline or expired — requireAuth's background check handles the redirect.
+  // Offline or expired, requireAuth's background check handles the redirect.
 }
 
 document.querySelector("#password-btn")?.addEventListener("click", () => {

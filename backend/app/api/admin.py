@@ -89,6 +89,12 @@ def set_role(student_id: str, payload: RoleUpdate, admin: SystemAdmin, db: DbSes
     return UserResponse.model_validate(admin_service.set_user_role(db, admin, student_id, payload.role))
 
 
+@router.get("/stats")
+def stats(user: Overseer, db: DbSession) -> dict[str, Any]:
+    """Headline numbers for the staff dashboard (counts only, nothing about who voted for what)."""
+    return admin_service.system_stats(db)
+
+
 @router.get("/audit-log", response_model=list[AuditEntryOut])
 def audit_log(user: Overseer, db: DbSession,
               limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0)) -> list[AuditEntryOut]:

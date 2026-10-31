@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8f8f6">
+    <meta name="description" content="Administration on VoteX.">
+    <title>Administration | VoteX</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="../assets/logo/logo.svg">
+    <link rel="stylesheet" href="../css/tokens.css">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/shared/app-shell.css">
+    <link rel="stylesheet" href="../css/shared/forms.css">
+    <link rel="stylesheet" href="../css/pages/dashboard.css">
+    <link rel="stylesheet" href="../css/pages/chain.css">
+    <link rel="stylesheet" href="../css/pages/admin.css">
+    <script type="module" src="../js/shared/router.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar" aria-label="Account navigation">
+        <a class="brand" href="../index.html" aria-label="VoteX home">
+          <span class="brand-mark" aria-hidden="true"><img class="brand-logo" src="../assets/logo/logo.svg" alt=""></span>
+          <span>VoteX</span>
+        </a>
+        <nav aria-label="Primary">
+          <ul class="side-nav">
+            <li><a href="./dashboard.html"><i data-lucide="layout-dashboard" aria-hidden="true"></i>Dashboard</a></li>
+            <li><a href="./election.html"><i data-lucide="vote" aria-hidden="true"></i>Elections</a></li>
+            <li><a href="./my-receipts.html"><i data-lucide="receipt-text" aria-hidden="true"></i>My Receipts</a></li>
+            <li><a href="./verify-receipt.html"><i data-lucide="shield-check" aria-hidden="true"></i>Verify Receipt</a></li>
+            <li><a href="./results.html"><i data-lucide="trophy" aria-hidden="true"></i>Results</a></li>
+            <li><a href="./profile.html"><i data-lucide="user" aria-hidden="true"></i>Profile</a></li>
+          </ul>
+        </nav>
+        <a class="sign-out" href="../index.html"><i data-lucide="log-out" aria-hidden="true"></i>Sign out</a>
+      </aside>
+
+      <div class="main-col">
+        <header class="topbar">
+          <nav class="crumbs" aria-label="Breadcrumb">
+            <span aria-current="page">Administration</span>
+          </nav>
+          <p class="account-avatar" aria-label="Signed in">··</p>
+        </header>
+
+        <main class="page" aria-labelledby="page-title">
+          <h1 id="page-title">Administration</h1>
+          <p class="page-sub">Create elections and manage their lifecycle.</p>
+
+          <ul class="stats-grid" id="stats" aria-label="System overview"></ul>
+
+          <section aria-labelledby="elections-title">
+            <h2 class="section-title" id="elections-title">Elections</h2>
+            <ul class="election-cards" id="admin-elections"></ul>
+          </section>
+
+          <section aria-labelledby="create-title" id="create-panel">
+            <h2 class="section-title" id="create-title">Create an election</h2>
+            <form class="admin-form" id="create-form" novalidate>
+              <label>Title <input id="new-title" type="text" maxlength="200" required placeholder="Student Council 2027"></label>
+              <label>Opens <input id="new-opens" type="datetime-local" required></label>
+              <label>Closes <input id="new-closes" type="datetime-local" required></label>
+              <button class="button button-primary" type="submit">Create</button>
+            </form>
+            <p class="field-note">Candidates can only be added while the election is still upcoming, so leave a few minutes before it opens.</p>
+            <p class="form-note" id="create-note" role="status" hidden></p>
+          </section>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

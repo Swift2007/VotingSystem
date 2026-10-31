@@ -1,13 +1,16 @@
-// Published results. Backend must 404 until the election is closed —
-// the frontend never infers partial totals from this endpoint.
+// Published results. Backend 404s until an admin publishes, so the frontend
+// never infers partial totals. Shape: backend/app/services/tally.py results_view().
 import { request } from "./http.js";
+import { listElections } from "./elections.service.js";
 
-/** All published elections with winners + per-candidate totals. */
-export function listResults() {
-  return request("/results", { auth: true });
+/** Published results for one election: { title, total_ballots, positions: [...] }. */
+export function getResult(electionId) {
+  return request(`/elections/${encodeURIComponent(electionId)}/results`, { auth: true });
 }
 
-/** Published totals for one closed election. */
-export function getResult(electionId) {
-  return request(`/results/${encodeURIComponent(electionId)}`, { auth: true });
+/** Results for every election whose results are published. */
+export async function listResults() {
+  const elections = await listElections();
+  const published = elections.filter((e) => e.results_published);
+  return Promise.all(published.map((e) => getResult(e.id)));
 }

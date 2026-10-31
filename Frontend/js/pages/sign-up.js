@@ -1,8 +1,6 @@
 // Sign-up step 1 (Details). Validates locally, then POST /auth/register.
-// Backend contract has a single `student_id` field, so the registration
-// number is sent as student_id; the school email is kept only for UX
-// (profile recap + OTP display) and never sent to the backend.
-// On success the backend signs the user in (token stored by the service)
+// The registration number is the account ID and the school email is stored too,
+// so students can sign in with either. On success the backend signs the user in (token stored by the service)
 // and the flow continues to verify-email.html.
 import { register } from "../../services/auth.service.js";
 import { redirectIfSignedIn } from "../shared/session.js";
@@ -65,7 +63,7 @@ if (!redirectIfSignedIn()) {
     return checks;
   }
 
-  /** Format badge only — real register membership is checked server-side. */
+  /** Format badge only, real register membership is checked server-side. */
   function refreshRegnoBadge() {
     if (!regno || !regnoBadge) return;
     const matches = REGNO_PATTERN.test(regno.value.trim());
@@ -93,7 +91,7 @@ if (!redirectIfSignedIn()) {
   checkPassword(password?.value ?? "");
   refreshRegnoBadge();
 
-  /** Info/status line below the form (textContent only — never user HTML). */
+  /** Info/status line below the form (textContent only, never user HTML). */
   function note(message, link) {
     if (!formNote) return;
     formNote.textContent = "";
@@ -168,7 +166,7 @@ if (!redirectIfSignedIn()) {
 
     try {
       // student_id = registration number (backend's single identity field).
-      await register(regnoValue, pwValue);
+      await register(regnoValue, pwValue, emailValue);
       try {
         window.sessionStorage.setItem("votex-email", emailValue);
         window.sessionStorage.setItem("votex-regno", regnoValue);

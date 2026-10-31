@@ -3,7 +3,7 @@
 Order of operations for POST /elections/{id}/vote:
 
  1. Only students may vote; the election must be *open* by the server clock.
- 2. The student must be on the eligibility list.
+ 2. Every registered student is eligible (no voter list to maintain).
  3. Ballot validated server-side: exactly one candidate for every position,
     and each candidate really stands for that position in this election.
  4. Genesis block is ensured (first vote of the election anchors its setup).
@@ -30,7 +30,7 @@ from app.blockchain.service import ChainService
 from app.core.audit import audit
 from app.crypto.ballot import ElectionKeyStore, ballot_hash
 from app.crypto.receipts import new_receipt_code, receipt_hash
-from app.models import Ballot, EligibleVoter, Receipt, User, VoterStatus
+from app.models import Ballot, Receipt, User, VoterStatus
 from app.services.elections import effective_status, election_params_hash, get_election, positions
 from app.services.errors import BadRequest, Conflict, Forbidden
 
@@ -60,8 +60,6 @@ def _check_can_vote(db: Session, user: User, election_id: int) -> None:
         raise Forbidden("Voting has not opened yet")
     if status == "closed":
         raise Forbidden("Voting is closed for this election")
-    if db.get(EligibleVoter, (election_id, user.id)) is None:
-        raise Forbidden("You are not on the voter list for this election")
     if db.get(VoterStatus, (election_id, user.id)) is not None:
         raise Conflict("You have already voted in this election")
 

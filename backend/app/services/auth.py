@@ -10,7 +10,7 @@
 """
 from datetime import timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -23,17 +23,19 @@ from app.models.user import ROLES
 from app.services.errors import BadRequest, Conflict, Locked, Unauthorized
 
 
-def create_user(db: Session, student_id: str, password: str, full_name: str = "", role: str = "student") -> User:
+def create_user(db: Session, student_id: str, password: str, full_name: str = "", role: str = "student",
+                email: str | None = None) -> User:
     """Insert a user (any role). Raises Conflict if the student ID exists. Does not commit."""
     if role not in ROLES:
         raise BadRequest(f"unknown role {role!r}")
-    user = User(student_id=student_id, full_name=full_name, password_hash=hash_password(password), role=role)
+    user = User(student_id=student_id, full_name=full_name, password_hash=hash_password(password), role=role,
+                email=email.strip().lower() if email else None)
     db.add(user)
     try:
         db.flush()
     except IntegrityError as error:
         db.rollback()
-        raise Conflict("Student ID is already registered") from error
+        raise Conflict("That registration number or email is already registered") from error
     return user
 
 
@@ -44,9 +46,10 @@ def _issue_session(db: Session, settings: Settings, user: User) -> tuple[str, ob
     return token, expires_at
 
 
-def register(db: Session, settings: Settings, student_id: str, password: str, full_name: str = ""):
+def register(db: Session, settings: Settings, student_id: str, password: str, full_name: str = "",
+             email: str | None = None):
     """Create a student account and sign it in. Returns (user, token, expires_at)."""
-    user = create_user(db, student_id, password, full_name, "student")
+    user = create_user(db, student_id, password, full_name, "student", email)
     token, expires_at = _issue_session(db, settings, user)
     audit(db, user.id, "user_registered")
     db.commit()
@@ -55,7 +58,9 @@ def register(db: Session, settings: Settings, student_id: str, password: str, fu
 
 def login(db: Session, settings: Settings, student_id: str, password: str):
     """Check credentials. Returns (user, token, expires_at) or raises Unauthorized/Locked."""
-    user = db.scalars(select(User).where(User.student_id == student_id)).first()
+    # Sign in with the registration number or the school email (both case-insensitive).
+    who = student_id.strip().lower()
+    user = db.scalars(select(User).where(or_(func.lower(User.student_id) == who, User.email == who))).first()
     if user is None:
         verify_password(password, DUMMY_PASSWORD_HASH)  # equalise timing
         db.rollback()

@@ -1,6 +1,6 @@
 // Email OTP verification (step 2). Input handling + honest pending states.
 // FUTURE BACKEND: replace the demo setTimeout in the submit handler with
-// POST /auth/verify-email { code } — on 200 go to sign-up-done.html,
+// POST /auth/verify-email { code }, on 200 go to sign-up-done.html,
 // on 401/422 show errorBox + mark inputs invalid (same pattern as below).
 // No codes or passwords are logged here.
 const form = document.querySelector("#verify-form");
@@ -21,7 +21,7 @@ try {
   const saved = window.sessionStorage.getItem("votex-email");
   if (saved && emailSlot) emailSlot.textContent = saved;
 } catch {
-  // Storage unavailable — the generic label already covers it.
+  // Storage unavailable, the generic label already covers it.
 }
 
 function code() {
@@ -99,7 +99,7 @@ resendButton?.addEventListener("click", () => {
   clearStatus();
   if (noteBox) {
     noteBox.hidden = false;
-    noteBox.textContent = "A new code is on its way (demo — no email is actually sent yet).";
+    noteBox.textContent = "A new code is on its way (demo: no email is actually sent yet).";
   }
   inputs[0]?.focus();
 });

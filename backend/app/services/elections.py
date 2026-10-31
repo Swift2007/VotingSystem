@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.blockchain.hashing import hash_object
 from app.core.timeutil import as_utc, utcnow
-from app.models import Candidate, Election, EligibleVoter, VoterStatus
+from app.models import Candidate, Election, User, VoterStatus
 from app.services.errors import NotFound
 
 
@@ -49,15 +49,16 @@ def positions(db: Session, election_id: int) -> dict[str, set[int]]:
     return result
 
 
-def voter_state(db: Session, election_id: int, user_id: int) -> dict[str, bool]:
+def voter_state(db: Session, election_id: int, user) -> dict[str, bool]:
+    """Every registered student may vote in every election; staff accounts may not."""
     return {
-        "eligible": db.get(EligibleVoter, (election_id, user_id)) is not None,
-        "has_voted": db.get(VoterStatus, (election_id, user_id)) is not None,
+        "eligible": user.role == "student",
+        "has_voted": db.get(VoterStatus, (election_id, user.id)) is not None,
     }
 
 
 def turnout(db: Session, election_id: int) -> dict[str, int]:
-    eligible = db.scalar(select(func.count()).select_from(EligibleVoter).where(EligibleVoter.election_id == election_id))
+    eligible = db.scalar(select(func.count()).select_from(User).where(User.role == "student"))
     voted = db.scalar(select(func.count()).select_from(VoterStatus).where(VoterStatus.election_id == election_id))
     return {"eligible": eligible or 0, "voted": voted or 0}
 

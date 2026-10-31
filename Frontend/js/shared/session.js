@@ -1,7 +1,7 @@
 // Client-side session guard. Server remains the enforcer for eligibility,
-// one-vote, and windows — this only keeps the UI honest (redirects,
+// one-vote, and windows, this only keeps the UI honest (redirects,
 // sign-out clearing, avatar initials).
-import { getSessionUser, isSignedIn, logout, me } from "../../services/auth.service.js";
+import { getSessionRole, getSessionUser, isSignedIn, logout, me } from "../../services/auth.service.js";
 
 const SIGN_IN_PAGE = "./sign-in.html";
 
@@ -49,6 +49,36 @@ export function updateAccountUI() {
   });
 }
 
+export const ADMIN_ROLES = ["election_admin", "system_admin", "auditor"];
+
+/** Add Blockchain (everyone) and Administration (staff roles) to every sidebar. */
+function addRoleNav() {
+  const list = document.querySelector(".side-nav");
+  if (!list || list.dataset.roleNav) return;
+  list.dataset.roleNav = "1";
+  const current = window.location.pathname.split("/").pop();
+  const items = [["./chain.html", "link", "Blockchain"]];
+  if (ADMIN_ROLES.includes(getSessionRole())) items.push(["./admin.html", "landmark", "Administration"]);
+  for (const [href, icon, label] of items) {
+    if (list.querySelector(`a[href="${href}"]`)) continue;
+    const li = document.createElement("li");
+    const a = document.createElement("a");
+    a.href = href;
+    if (current === href.slice(2)) a.setAttribute("aria-current", "page");
+    const i = document.createElement("i");
+    i.dataset.lucide = icon;
+    i.setAttribute("aria-hidden", "true");
+    a.append(i, label);
+    li.appendChild(a);
+    list.appendChild(li);
+  }
+}
+
+/** Where a signed-in user starts: staff go to Administration. */
+export function homePage() {
+  return ADMIN_ROLES.includes(getSessionRole()) ? "./admin.html" : "./dashboard.html";
+}
+
 /**
  * Protect an app page. Redirects to sign-in when no token exists.
  * When a stale token exists, validates in the background via GET /auth/me
@@ -58,13 +88,14 @@ export function updateAccountUI() {
 export function requireAuth() {
   wireSignOut();
   updateAccountUI();
+  addRoleNav();
   if (!isSignedIn()) {
     const current = window.location.pathname.split("/").pop() || "dashboard.html";
     const next = isSafeNext(current) ? `./${current}` : "./dashboard.html";
     window.location.href = `${SIGN_IN_PAGE}?next=${encodeURIComponent(next)}`;
     return false;
   }
-  // Background revalidation only — never blocks the page on network errors.
+  // Background revalidation only, never blocks the page on network errors.
   me().catch((error) => {
     if (error?.status === 401) {
       logout();
@@ -77,7 +108,7 @@ export function requireAuth() {
 /** Sign-in page helper: already signed in → skip straight to the app. */
 export function redirectIfSignedIn() {
   if (isSignedIn()) {
-    window.location.replace(loginRedirectTarget());
+    window.location.replace(loginRedirectTarget(homePage()));
     return true;
   }
   return false;

@@ -16,6 +16,9 @@ const MODULE_BY_PAGE = {
   "verify-receipt.html": "verify-receipt",
   "results.html": "results",
   "profile.html": "profile",
+  "chain.html": "chain",
+  "admin.html": "admin",
+  "admin-election.html": "admin-election",
 };
 
 let navId = 0;

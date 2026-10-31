@@ -14,7 +14,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, db: DbSession, settings: AppSettings) -> AuthResponse:
     """Create a *student* account and sign in."""
-    user, token, expires_at = auth_service.register(db, settings, payload.student_id, payload.password, payload.full_name)
+    user, token, expires_at = auth_service.register(db, settings, payload.student_id, payload.password, payload.full_name, payload.email)
     return AuthResponse(access_token=token, expires_at=expires_at, user=UserResponse.model_validate(user))
 
 

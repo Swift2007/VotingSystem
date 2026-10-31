@@ -1,4 +1,4 @@
-// Done screen: recap of the new account (email + reg no only — never secrets).
+// Done screen: recap of the new account (email + reg no only, never secrets).
 // Display-only. Registration already signed the user in (token stored by
 // POST /auth/register), so "Go to dashboard" works immediately; no auth
 // guard here so the recap survives even if storage was cleared mid-flow.
@@ -18,5 +18,5 @@ try {
     }
   }
 } catch {
-  // Storage unavailable — the page works without the recap.
+  // Storage unavailable, the page works without the recap.
 }

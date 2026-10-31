@@ -1,7 +1,6 @@
-// My Receipts: GET /receipts/mine via services/, rendered into the same
-// .receipt-list cards as the static demo HTML. When the backend is missing
-// (network error), the static demo cards stay untouched so the page still
-// previews. Copy + verify handoff keep working for both paths.
+// My Receipts: receipts saved in this tab when the vote was cast (the server
+// keeps only a hash, so this is the only copy), rendered into .receipt-list.
+// Copy + verify handoff work on the rendered cards.
 import { refreshIcons } from "../shared/icons.js";
 import { requireAuth } from "../shared/session.js";
 import { listMyReceipts } from "../../services/receipt.service.js";
@@ -24,7 +23,7 @@ function wireCopyButtons(scope = document) {
       try {
         await navigator.clipboard.writeText(text);
       } catch {
-        // Clipboard unavailable — still confirm the code visibly.
+        // Clipboard unavailable, still confirm the code visibly.
       }
       if (label) label.textContent = "Copied ✓";
       window.setTimeout(() => {
@@ -52,12 +51,12 @@ function wireVerifyLinks(scope = document) {
 wireCopyButtons();
 wireVerifyLinks();
 
-/** Build one .receipt-card from an API item (textContent only — codes are untrusted). */
+/** Build one .receipt-card from an API item (textContent only, codes are untrusted). */
 function receiptCard(item) {
-  const code = item?.code ?? item?.receipt_code ?? "";
-  const title = item?.election ?? item?.election_title ?? item?.title ?? "Election";
-  const meta = item?.meta ?? item?.voted_at ?? item?.created_at ?? "";
-  const counted = (item?.status ?? "counted").toLowerCase() !== "recorded";
+  const code = item?.code ?? "";
+  const title = item?.election_title ?? "Election";
+  const meta = item?.cast_at ? `Voted ${new Date(item.cast_at).toLocaleString()}` : "";
+  const counted = false; // counting is confirmed on the Verify page
 
   const li = document.createElement("li");
   li.className = "receipt-card";
@@ -98,20 +97,18 @@ function receiptCard(item) {
   return li;
 }
 
-// API-first: replace demo cards only when the backend answers.
-// Expected: an array, or { receipts: [...] }. Any other shape keeps demo HTML.
-try {
-  const data = await listMyReceipts();
-  const items = Array.isArray(data) ? data : data?.receipts;
-  const list = document.querySelector(".receipt-list");
-  if (Array.isArray(items) && items.length > 0 && list) {
-    list.textContent = "";
-    for (const item of items) list.appendChild(receiptCard(item));
-    wireCopyButtons(list);
-    wireVerifyLinks(list);
-    refreshIcons();
+const items = await listMyReceipts();
+const list = document.querySelector(".receipt-list");
+if (list) {
+  list.textContent = "";
+  if (items.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "receipt-meta";
+    empty.textContent = "No receipts yet. Receipts from votes cast in this session appear here; keep the code you were shown to verify later.";
+    list.appendChild(empty);
   }
-  // Empty array = genuinely no receipts yet: keep demo cards as preview.
-} catch {
-  // status 0 (backend missing/offline): static demo HTML remains as preview.
+  for (const item of items) list.appendChild(receiptCard(item));
+  wireCopyButtons(list);
+  wireVerifyLinks(list);
+  refreshIcons();
 }
