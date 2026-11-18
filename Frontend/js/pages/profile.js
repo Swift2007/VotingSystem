@@ -1,10 +1,9 @@
 // Profile: account details + voter status.
-// Email/regno recap comes from sign-up (sessionStorage); the student ID is
-// confirmed live via GET /auth/me. Password change has no backend endpoint
-// yet, so the button stays an honest demo note.
+// Details come live from GET /auth/me; password change uses POST /auth/change-password.
 import { refreshIcons } from "../shared/icons.js";
 import { requireAuth, wireSignOut } from "../shared/session.js";
-import { getSessionUser, me } from "../../services/auth.service.js";
+import { changePassword, getSessionUser, me } from "../../services/auth.service.js";
+import { listMyReceipts } from "../../services/receipt.service.js";
 
 // Signed-out visitors bounce to sign-in; sign-out links clear the token.
 requireAuth();
@@ -14,39 +13,67 @@ wireSignOut(".profile-signout, .sign-out");
 refreshIcons();
 window.addEventListener("load", refreshIcons, { once: true });
 
-// Recap from sign-up when available (demo defaults already cover the rest).
+const setText = (selector, text) => {
+  const slot = document.querySelector(selector);
+  if (slot) slot.textContent = text;
+};
+
+// Live account details from GET /auth/me (requireAuth() handles expired sessions).
 try {
-  const email = window.sessionStorage.getItem("votex-email");
-  const regno = window.sessionStorage.getItem("votex-regno");
-  if (email) {
-    const slot = document.querySelector("#profile-email");
-    if (slot) slot.textContent = email;
-  }
-  if (regno) {
-    const slot = document.querySelector("#profile-regno");
-    if (slot) slot.textContent = regno;
-  }
+  const profile = await me();
+  const id = profile?.student_id ?? getSessionUser();
+  setText("#profile-name", id || "Student");
+  setText("#profile-initials", (id || "?").replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "?");
+  setText("#profile-regno", id || "—");
+  setText("#profile-email", profile?.email ? `${profile.email}${profile.email_verified ? " ✓" : " (not verified)"}` : "—");
+  if (profile?.role && profile.role !== "student") setText("#profile-pill", profile.role.replace("_", " "));
 } catch {
-  // Storage unavailable, demo defaults already cover it.
+  setText("#profile-name", getSessionUser() || "Student");
 }
 
-// Live confirmation: show the backend-known student ID when no recap exists.
-// requireAuth() already redirects on 401; errors here stay silent on purpose.
 try {
-  const sessionId = getSessionUser();
-  if (!document.querySelector("#profile-regno")?.textContent?.trim() || !sessionId) {
-    const profile = await me();
-    const slot = document.querySelector("#profile-regno");
-    if (slot && profile?.student_id) slot.textContent = profile.student_id;
-  }
+  setText("#profile-votes", String((await listMyReceipts()).length));
 } catch {
-  // Offline or expired, requireAuth's background check handles the redirect.
+  // Receipts are browser-local; ignore failures.
 }
 
-document.querySelector("#password-btn")?.addEventListener("click", () => {
-  const note = document.querySelector("#password-note");
-  if (note) {
-    note.hidden = false;
-    note.textContent = "Password change is not wired to the backend yet (demo).";
+const pwButton = document.querySelector("#password-btn");
+const pwForm = document.querySelector("#password-form");
+const pwNote = document.querySelector("#password-note");
+
+function pwMessage(text) {
+  if (!pwNote) return;
+  pwNote.hidden = !text;
+  pwNote.textContent = text;
+}
+
+pwButton?.addEventListener("click", () => {
+  if (!pwForm) return;
+  pwForm.hidden = !pwForm.hidden;
+  pwButton.setAttribute("aria-expanded", String(!pwForm.hidden));
+  if (!pwForm.hidden) pwForm.querySelector("input")?.focus();
+});
+
+pwForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const current = pwForm.querySelector("#pw-current");
+  const next = pwForm.querySelector("#pw-new");
+  const confirm = pwForm.querySelector("#pw-confirm");
+  if (!current?.value || !next?.value) return pwMessage("Fill in every field.");
+  if (next.value.length < 8) return pwMessage("The new password needs at least 8 characters.");
+  if (next.value !== confirm?.value) return pwMessage("The new passwords don’t match.");
+  const submit = pwForm.querySelector('[type="submit"]');
+  if (submit) submit.disabled = true;
+  try {
+    await changePassword(current.value, next.value);
+    pwForm.reset();
+    pwForm.hidden = true;
+    pwButton?.setAttribute("aria-expanded", "false");
+    pwMessage("Password updated. Other devices were signed out.");
+  } catch (error) {
+    current.value = "";
+    pwMessage(error?.status === 0 ? "Cannot reach the server." : error?.message || "Could not change the password.");
+  } finally {
+    if (submit) submit.disabled = false;
   }
 });

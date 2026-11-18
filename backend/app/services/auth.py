@@ -8,6 +8,9 @@
 * Self-registration always creates a *student*. Admin and auditor accounts
   are created by scripts/seed_demo.py or `create_user()`.
 """
+import hmac
+import logging
+import secrets
 from datetime import timedelta
 
 from sqlalchemy import delete, func, or_, select
@@ -21,6 +24,9 @@ from app.core.timeutil import as_utc, utcnow
 from app.models import AuthSession, User
 from app.models.user import ROLES
 from app.services.errors import BadRequest, Conflict, Locked, Unauthorized
+
+log = logging.getLogger("app")
+_MAX_CODE_ATTEMPTS = 5
 
 
 def create_user(db: Session, student_id: str, password: str, full_name: str = "", role: str = "student",
@@ -99,4 +105,55 @@ def user_for_token(db: Session, token: str) -> User | None:
 
 def logout(db: Session, token: str) -> None:
     db.execute(delete(AuthSession).where(AuthSession.token_hash == hash_token(token)))
+    db.commit()
+
+
+def change_password(db: Session, user: User, current_password: str, new_password: str, keep_token: str) -> None:
+    """Change the password after checking the current one; signs out every other session."""
+    if not verify_password(current_password, user.password_hash):
+        db.rollback()
+        raise BadRequest("Current password is incorrect")
+    if new_password == current_password:
+        db.rollback()
+        raise BadRequest("Choose a password different from the current one")
+    user.password_hash = hash_password(new_password)
+    db.execute(delete(AuthSession).where(AuthSession.user_id == user.id, AuthSession.token_hash != hash_token(keep_token)))
+    audit(db, user.id, "password_changed")
+    db.commit()
+
+
+def send_email_code(db: Session, settings: Settings, user: User):
+    """Create a 6-digit code for the account's email. There is no mail server, so the code is
+    written to the server log (and returned when DEV_SHOW_OTP=true). Returns (code, expires_at)."""
+    if not user.email:
+        db.rollback()
+        raise BadRequest("This account has no email address")
+    if user.email_verified:
+        db.rollback()
+        raise Conflict("Email is already verified")
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    user.email_code_hash = hash_token(code)
+    user.email_code_expires = utcnow() + timedelta(minutes=settings.email_code_ttl_minutes)
+    user.email_code_attempts = 0
+    audit(db, user.id, "email_code_sent")
+    db.commit()
+    log.warning("EMAIL VERIFICATION CODE for %s <%s>: %s (no mail server configured)", user.student_id, user.email, code)
+    return code, user.email_code_expires
+
+
+def verify_email_code(db: Session, user: User, code: str) -> None:
+    if user.email_verified:
+        return
+    if (not user.email_code_hash or user.email_code_expires is None or as_utc(user.email_code_expires) <= utcnow()
+            or user.email_code_attempts >= _MAX_CODE_ATTEMPTS):
+        db.rollback()
+        raise BadRequest("That code has expired. Request a new one.")
+    if not hmac.compare_digest(hash_token(code), user.email_code_hash):
+        user.email_code_attempts += 1
+        db.commit()
+        raise BadRequest("That code is incorrect.")
+    user.email_verified = True
+    user.email_code_hash = None
+    user.email_code_expires = None
+    audit(db, user.id, "email_verified")
     db.commit()

@@ -6,6 +6,17 @@ import { request } from "./http.js";
 
 const STORE_KEY = "votex-receipts";
 
+/** Per-account key so shared computers don't mix people's receipts. */
+function storeKey() {
+  let user = "";
+  try {
+    user = window.sessionStorage.getItem("votex-user") ?? "";
+  } catch {
+    // Falls back to the shared key.
+  }
+  return user ? `${STORE_KEY}:${user.toLowerCase()}` : STORE_KEY;
+}
+
 /** Strip separators/spaces: "VC · 7QK4…" → "VC7QK4…". Matches verify-receipt.js. */
 export function normalizeReceiptCode(value) {
   return String(value ?? "")
@@ -27,22 +38,23 @@ export function verifyReceipt(code) {
 /**
  * Remember a receipt for this browser tab. The vote response holds the only
  * full copy of the code (the server keeps just its hash), so My Receipts is
- * client-side. sessionStorage: gone when the tab closes.
+ * client-side, kept in this browser (localStorage, per account) so it survives
+ * closing the tab. It holds codes only, never choices.
  */
 export function saveReceipt({ code, electionTitle, ballotHash, castAt }) {
   try {
-    const all = JSON.parse(window.sessionStorage.getItem(STORE_KEY) ?? "[]");
+    const all = JSON.parse(window.localStorage.getItem(storeKey()) ?? "[]");
     all.unshift({ code, election_title: electionTitle, ballot_hash: ballotHash, cast_at: castAt });
-    window.sessionStorage.setItem(STORE_KEY, JSON.stringify(all));
+    window.localStorage.setItem(storeKey(), JSON.stringify(all));
   } catch {
     // Storage blocked: the receipt is still shown once on the election page.
   }
 }
 
-/** Receipts saved in this tab (codes only, never choices). */
+/** Receipts saved in this browser (codes only, never choices). */
 export async function listMyReceipts() {
   try {
-    const all = JSON.parse(window.sessionStorage.getItem(STORE_KEY) ?? "[]");
+    const all = JSON.parse(window.localStorage.getItem(storeKey()) ?? "[]");
     return Array.isArray(all) ? all : [];
   } catch {
     return [];

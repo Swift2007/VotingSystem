@@ -47,3 +47,38 @@ def test_lockout_after_repeated_failures(client, settings):
 def test_self_registration_cannot_create_admins(client):
     r = client.post("/auth/register", json={"student_id": "sneaky", "password": PASSWORD, "role": "system_admin"})
     assert r.json()["user"]["role"] == "student"
+
+
+def _register(client, sid="s-9", email="s9@school.edu"):
+    r = client.post("/auth/register", json={"student_id": sid, "password": PASSWORD, "email": email})
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+def test_change_password(client):
+    headers = _register(client)
+    other = client.post("/auth/login", json={"student_id": "s-9", "password": PASSWORD}).json()["access_token"]
+    bad = client.post("/auth/change-password", headers=headers, json={"current_password": "nope-nope", "new_password": "brand-new-pass"})
+    assert bad.status_code == 400
+    ok = client.post("/auth/change-password", headers=headers, json={"current_password": PASSWORD, "new_password": "brand-new-pass"})
+    assert ok.status_code == 204
+    assert client.get("/auth/me", headers=headers).status_code == 200  # this session stays
+    assert client.get("/auth/me", headers={"Authorization": f"Bearer {other}"}).status_code == 401  # others signed out
+    assert client.post("/auth/login", json={"student_id": "s-9", "password": "brand-new-pass"}).status_code == 200
+    assert client.post("/auth/login", json={"student_id": "s-9", "password": PASSWORD}).status_code == 401
+
+
+def test_email_verification(client):
+    headers = _register(client)
+    assert client.get("/auth/me", headers=headers).json()["email_verified"] is False
+    code = client.post("/auth/email/send-code", headers=headers).json()["dev_code"]
+    wrong = "000000" if code != "000000" else "111111"
+    assert client.post("/auth/email/verify", headers=headers, json={"code": wrong}).status_code == 400
+    ok = client.post("/auth/email/verify", headers=headers, json={"code": code})
+    assert ok.status_code == 200 and ok.json()["email_verified"] is True
+    assert client.post("/auth/email/send-code", headers=headers).status_code == 409
+
+
+def test_email_code_hidden_by_default_and_needs_login(client):
+    from app.config import Settings
+    assert Settings().dev_show_otp is False
+    assert client.post("/auth/email/send-code").status_code == 401

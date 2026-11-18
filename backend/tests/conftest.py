@@ -38,6 +38,7 @@ def settings(tmp_path) -> Settings:
         sealer_enabled=False,
         enable_simulation_tools=True,
         rate_limit_per_minute=1000,
+        dev_show_otp=True,
     )
 
 

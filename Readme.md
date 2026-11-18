@@ -1,4 +1,87 @@
-# Blockchain Online Voting System (Student Council) — Simplified Plan
+# Blockchain Online Voting System (Student Council)
+
+A student-council voting website: FastAPI backend, plain HTML/CSS/JS frontend, SQLite database and a simulated tamper-evident blockchain.
+
+## Quick start (local)
+
+### Requirements
+
+* **Python 3.11+** (developed on 3.14) with `pip` and `venv`
+* A modern browser
+* Nothing else: no Node, no build step, no database server (SQLite is a file)
+
+### 1. Install
+
+```bash
+python3 -m venv .venv                    # if you move/clone the project, recreate it
+source .venv/bin/activate                # Windows: .venv\Scripts\activate
+pip install -r backend/requirements.txt
+```
+
+### 2. Load demo data (once)
+
+```bash
+cd backend
+python -m scripts.seed_demo
+```
+
+Creates test accounts, all with password **`demo-password`**:
+
+| Account | Role |
+|---|---|
+| `student01` … `student10` | student (can vote) |
+| `admin` | election admin (create elections, close, tally, publish) |
+| `sysadmin` | system admin |
+| `auditor` | auditor (read-only) |
+
+It also opens a demo election for 2 hours. Re-run it later for a fresh one.
+
+### 3. Start the backend (terminal 1)
+
+```bash
+cd backend
+DEV_SHOW_OTP=true ENABLE_SIMULATION_TOOLS=true python -m uvicorn app.main:app --reload --port 8000
+```
+
+API: http://localhost:8000 · interactive docs: http://localhost:8000/docs · health: `/health`
+
+* `DEV_SHOW_OTP=true` shows the email verification code on screen (there is no mail server; otherwise it is printed in this terminal). Demo accounts don't need verification.
+* `ENABLE_SIMULATION_TOOLS=true` enables the tamper/repair demo on the Blockchain page. Never use it for a real election.
+
+### 4. Start the frontend (terminal 2)
+
+```bash
+cd Frontend
+python3 -m http.server 5500
+```
+
+Open **http://localhost:5500/** and sign in as `student01` / `demo-password`. (Serve over HTTP; don't open files with `file://`.) The frontend finds the API on port 8000 of the same host automatically. To point elsewhere, set `<meta name="api-base" content="https://...">` or `window.__VOTEX_API_BASE`.
+
+### 5. Try the full flow
+
+1. Sign in as `student01` → open the election → pick candidates → review → confirm. You get a receipt code (kept under *My Receipts*).
+2. *Verify receipt* proves the ballot is on the chain without revealing your choice.
+3. Sign in as `admin` → *Administration*: close the election, tally, publish results.
+4. *Blockchain* page: explore blocks, re-verify them, and (as `sysadmin`) tamper with a node and repair it.
+
+### Tests
+
+```bash
+cd backend && python -m pytest
+```
+
+### Configuration and troubleshooting
+
+* All settings are optional environment variables; see [.env.example](.env.example) and [docs/setup.md](docs/setup.md).
+* Data lives in `backend/data/` (git-ignored). Delete that folder to reset everything, then re-run the seed script.
+* "Network error" on sign-in: the backend isn't running on port 8000, or the page was opened via `file://`.
+* "Too many attempts": login and receipt checks are limited to 20/minute per IP; wait a minute.
+* Any `localhost` / `127.0.0.1` port may call the API; for other origins set `CORS_ORIGINS`.
+* Docs: [API](docs/api.md) · [blockchain](docs/blockchain.md) · [privacy protocol](docs/protocol.md) · [decisions](docs/decisions.md) · [frontend wiring](Frontend/CONNECTING.md)
+
+---
+
+# Project Plan
 
 > Simplified from *System Specifications Document v1.0*. This file covers **what we're building**, **the project structure**, and **how we'll build it together with AI agents**.
 
@@ -85,7 +168,7 @@ A website where students vote for student council candidates.
 ## 6. How It Works (Data Flow)
 
 ```
-Student ──► Website ──► Backend API ──► PostgreSQL (users, elections, candidates, eligibility)
+Student ──► Website ──► Backend API ──► SQLite (users, elections, candidates, eligibility)
                             │
                             ├─► Check: signed in? eligible? election open? already voted?
                             ├─► Validate ballot + enforce one-vote atomically

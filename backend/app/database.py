@@ -90,6 +90,14 @@ def init_db() -> None:
             if "email" not in columns:
                 conn.execute(text("ALTER TABLE users ADD COLUMN email TEXT"))
                 conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email ON users(email)"))
+            for column, ddl in (
+                ("email_verified", "BOOLEAN NOT NULL DEFAULT 0"),
+                ("email_code_hash", "TEXT"),
+                ("email_code_expires", "DATETIME"),
+                ("email_code_attempts", "INTEGER NOT NULL DEFAULT 0"),
+            ):
+                if column not in columns:
+                    conn.execute(text(f"ALTER TABLE users ADD COLUMN {column} {ddl}"))
             for table in APPEND_ONLY_TABLES:
                 for op in ("UPDATE", "DELETE"):
                     conn.execute(text(

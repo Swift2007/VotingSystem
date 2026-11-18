@@ -31,6 +31,7 @@ class UserResponse(BaseModel):
     email: str | None = None
     full_name: str
     role: str
+    email_verified: bool = False
 
 
 class RoleUpdate(BaseModel):
@@ -42,3 +43,18 @@ class AuthResponse(BaseModel):
     token_type: Literal["bearer"] = "bearer"
     expires_at: datetime
     user: UserResponse
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class VerifyEmailRequest(BaseModel):
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
+class EmailCodeSent(BaseModel):
+    sent: bool = True
+    expires_at: datetime
+    dev_code: str | None = None  # only when DEV_SHOW_OTP=true

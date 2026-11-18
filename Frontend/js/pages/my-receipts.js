@@ -1,4 +1,4 @@
-// My Receipts: receipts saved in this tab when the vote was cast (the server
+// My Receipts: receipts saved in this browser when the vote was cast (the server
 // keeps only a hash, so this is the only copy), rendered into .receipt-list.
 // Copy + verify handoff work on the rendered cards.
 import { refreshIcons } from "../shared/icons.js";
@@ -104,7 +104,7 @@ if (list) {
   if (items.length === 0) {
     const empty = document.createElement("li");
     empty.className = "receipt-meta";
-    empty.textContent = "No receipts yet. Receipts from votes cast in this session appear here; keep the code you were shown to verify later.";
+    empty.textContent = "No receipts yet. Receipts from votes cast in this browser appear here; keep the code you were shown to verify later.";
     list.appendChild(empty);
   }
   for (const item of items) list.appendChild(receiptCard(item));

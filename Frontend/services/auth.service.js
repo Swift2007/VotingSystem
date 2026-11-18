@@ -76,3 +76,22 @@ export function login(studentId, password) {
 export function me() {
   return request("/auth/me", { auth: true });
 }
+
+/** Change your own password (400 when the current one is wrong). Other sessions are signed out. */
+export function changePassword(currentPassword, newPassword) {
+  return request("/auth/change-password", {
+    method: "POST",
+    auth: true,
+    body: { current_password: currentPassword, new_password: newPassword },
+  });
+}
+
+/** Ask the server for an email verification code ({ expires_at, dev_code? }). */
+export function sendEmailCode() {
+  return request("/auth/email/send-code", { method: "POST", auth: true });
+}
+
+/** Submit the 6-digit code; resolves the updated user, 400 when wrong/expired. */
+export function verifyEmailCode(code) {
+  return request("/auth/email/verify", { method: "POST", auth: true, body: { code } });
+}

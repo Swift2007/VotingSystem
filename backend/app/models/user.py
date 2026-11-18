@@ -5,7 +5,7 @@ Passwords and session tokens are stored only as hashes.
 """
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -25,6 +25,10 @@ class User(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     student_id: Mapped[str] = mapped_column(String, unique=True, nullable=False)
     email: Mapped[str | None] = mapped_column(String, unique=True, nullable=True)  # lower-cased school email
+    email_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
+    email_code_hash: Mapped[str | None] = mapped_column(String)  # SHA-256 of the pending 6-digit code
+    email_code_expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    email_code_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     full_name: Mapped[str] = mapped_column(String, nullable=False, default="", server_default="")
     password_hash: Mapped[str] = mapped_column(String, nullable=False)  # "pbkdf2_sha256$iter$salt$hash"
     role: Mapped[str] = mapped_column(String, nullable=False, default="student", server_default="student")

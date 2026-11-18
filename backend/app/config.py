@@ -56,6 +56,13 @@ class Settings:
     # --- HTTP ---------------------------------------------------------------
     cors_origins: list[str] = field(default_factory=lambda: ["http://localhost:5500", "http://127.0.0.1:5500"])
     rate_limit_per_minute: int = 20
+    # Any localhost / 127.0.0.1 port may call the API (local frontend dev servers). Set "" to disable.
+    cors_origin_regex: str = r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
+
+    # --- Email verification (no mail server: codes go to the server log) ----
+    email_code_ttl_minutes: int = 10
+    # Also return the code in the API response so the UI can show it. LOCAL DEMOS ONLY.
+    dev_show_otp: bool = False
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -76,6 +83,9 @@ class Settings:
             enable_simulation_tools=_env_bool("ENABLE_SIMULATION_TOOLS", d.enable_simulation_tools),
             election_keys_dir=os.getenv("ELECTION_KEYS_DIR", d.election_keys_dir),
             cors_origins=_env_list("CORS_ORIGINS", d.cors_origins),
+            cors_origin_regex=os.getenv("CORS_ORIGIN_REGEX", d.cors_origin_regex),
+            email_code_ttl_minutes=int(os.getenv("EMAIL_CODE_TTL_MINUTES", d.email_code_ttl_minutes)),
+            dev_show_otp=_env_bool("DEV_SHOW_OTP", d.dev_show_otp),
             rate_limit_per_minute=int(os.getenv("RATE_LIMIT_PER_MINUTE", d.rate_limit_per_minute)),
         )
 

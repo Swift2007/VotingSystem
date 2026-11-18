@@ -42,7 +42,7 @@
           <nav class="crumbs" aria-label="Breadcrumb">
             <span aria-current="page">Profile</span>
           </nav>
-          <p class="account-avatar" aria-label="Signed in as Amara Okafor">AO</p>
+          <p class="account-avatar" aria-label="Signed in">·</p>
         </header>
 
         <main class="page page-narrow" aria-labelledby="page-title">
@@ -51,27 +51,36 @@
 
           <section class="profile-card" aria-label="Account details">
             <div class="profile-head">
-              <p class="profile-avatar" aria-hidden="true">AO</p>
+              <p class="profile-avatar" id="profile-initials" aria-hidden="true">·</p>
               <div>
-                <h2>Amara Okafor</h2>
-                <span class="pill pill-counted"><i data-lucide="check" aria-hidden="true"></i>Eligible voter</span>
+                <h2 id="profile-name">Loading…</h2>
+                <span class="pill pill-counted" id="profile-pill"><i data-lucide="check" aria-hidden="true"></i>Eligible voter</span>
               </div>
             </div>
             <dl class="profile-rows">
               <div>
                 <dt>School email</dt>
-                <dd id="profile-email">a.okafor@gmail.com</dd>
+                <dd id="profile-email">—</dd>
               </div>
               <div>
                 <dt>Registration number</dt>
-                <dd id="profile-regno">BEH/01/29/24</dd>
+                <dd id="profile-regno">—</dd>
               </div>
               <div>
                 <dt>Votes cast</dt>
-                <dd>2 · <a class="inline-link" href="./my-receipts.html">View receipts</a></dd>
+                <dd><span id="profile-votes">0</span> · <a class="inline-link" href="./my-receipts.html">View receipts</a></dd>
               </div>
             </dl>
-            <button class="button button-outline profile-btn" id="password-btn" type="button">Change password</button>
+            <button class="button button-outline profile-btn" id="password-btn" type="button" aria-expanded="false" aria-controls="password-form">Change password</button>
+            <form id="password-form" class="password-form" hidden novalidate>
+              <label for="pw-current">Current password</label>
+              <input id="pw-current" type="password" autocomplete="current-password" required>
+              <label for="pw-new">New password (8+ characters)</label>
+              <input id="pw-new" type="password" autocomplete="new-password" minlength="8" required>
+              <label for="pw-confirm">Confirm new password</label>
+              <input id="pw-confirm" type="password" autocomplete="new-password" required>
+              <button class="button button-primary" type="submit">Update password</button>
+            </form>
             <p class="form-note" id="password-note" role="status" hidden></p>
           </section>
 

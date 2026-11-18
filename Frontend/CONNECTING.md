@@ -133,3 +133,11 @@ was wired), smoke-test sign-in → vote → receipt verify → results.
   on the Administration page.
 - Voters are told on the dashboard, the election page and after voting that
   results are revealed after voting closes.
+
+## 10. Latest additions
+
+- `POST /auth/change-password` (profile page), `POST /auth/email/send-code` and
+  `POST /auth/email/verify` (verify-email page). Codes are logged by the backend;
+  `DEV_SHOW_OTP=true` also returns them to the page. Voting is not gated on verification.
+- My Receipts now persists in `localStorage` per account (codes only).
+- CORS allows any localhost/127.0.0.1 port by default.

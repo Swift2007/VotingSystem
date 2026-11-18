@@ -1,8 +1,11 @@
-// Email OTP verification (step 2). Input handling + honest pending states.
-// FUTURE BACKEND: replace the demo setTimeout in the submit handler with
-// POST /auth/verify-email { code }, on 200 go to sign-up-done.html,
-// on 401/422 show errorBox + mark inputs invalid (same pattern as below).
+// Email OTP verification (step 2). Live: POST /auth/email/send-code and
+// POST /auth/email/verify. With no mail server the code is printed in the
+// backend console (and shown here only when the backend has DEV_SHOW_OTP=true).
 // No codes or passwords are logged here.
+import { requireAuth } from "../shared/session.js";
+import { sendEmailCode, verifyEmailCode } from "../../services/auth.service.js";
+
+requireAuth();
 const form = document.querySelector("#verify-form");
 const inputs = [...document.querySelectorAll(".otp-input")];
 const submitButton = form?.querySelector('[type="submit"]');
@@ -93,37 +96,63 @@ function startCooldown() {
   timerId = window.setInterval(tick, 1000);
 }
 
+function showNote(text) {
+  if (!noteBox) return;
+  noteBox.hidden = false;
+  noteBox.textContent = text;
+}
+
+/** Request a code. The backend logs it (no mail server); dev_code is only present in demo mode. */
+async function requestCode() {
+  try {
+    const result = await sendEmailCode();
+    showNote(
+      result?.dev_code
+        ? `Demo mode: your code is ${result.dev_code}.`
+        : "A code was sent. No mail server is configured, so check the backend console for it.",
+    );
+  } catch (error) {
+    if (error?.status === 409) {
+      window.location.assign("./sign-up-done.html"); // already verified
+      return;
+    }
+    showNote(error?.message || "Could not send a code. Try again.");
+  }
+}
+
 resendButton?.addEventListener("click", () => {
   if (resendButton.disabled) return;
   startCooldown();
   clearStatus();
-  if (noteBox) {
-    noteBox.hidden = false;
-    noteBox.textContent = "A new code is on its way (demo: no email is actually sent yet).";
-  }
+  requestCode();
   inputs[0]?.focus();
 });
 
 startCooldown();
+requestCode();
 (window.__spaCleanups ??= []).push(() => window.clearInterval(timerId));
 
-form?.addEventListener("submit", (event) => {
+form?.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!form || !submitButton || submitButton.disabled) return;
 
   // Honest pending state. Never claim verification before the API confirms.
-  // Demo stand-in until POST /auth/verify-email exists: always shows the
-  // error state. Real success: window.location.assign("./sign-up-done.html").
   submitButton.disabled = true;
   const originalLabel = submitButton.textContent;
   submitButton.textContent = "Verifying…";
 
-  window.setTimeout(() => {
+  try {
+    await verifyEmailCode(code());
+    window.location.assign("./sign-up-done.html");
+  } catch (error) {
     submitButton.disabled = false;
     submitButton.textContent = originalLabel;
     refreshSubmit();
-    if (errorBox) errorBox.hidden = false;
+    if (errorBox) {
+      errorBox.hidden = false;
+      if (error?.message && error.status === 400) errorBox.textContent = error.message;
+    }
     inputs.forEach((input) => input.setAttribute("aria-invalid", "true"));
     inputs[0]?.focus();
-  }, 800);
+  }
 });
