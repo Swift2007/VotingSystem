@@ -34,6 +34,12 @@ Creates test accounts, all with password **`demo-password`**:
 | `sysadmin` | system admin |
 | `auditor` | auditor (read-only) |
 
+These test accounts are created by the seed script, so they skip the sign-up rules. New sign-ups need:
+
+* a registration number like `CEN 01/05/24` or `FSN 01/56/24` (all caps),
+* an email ending in `@unilia.ac.mw`,
+* a password of 10+ characters with a number and a symbol.
+
 It also opens a demo election for 2 hours. Re-run it later for a fresh one.
 
 ### 3. Start the backend (terminal 1)

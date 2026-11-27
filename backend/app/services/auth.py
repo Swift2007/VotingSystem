@@ -34,6 +34,10 @@ def create_user(db: Session, student_id: str, password: str, full_name: str = ""
     """Insert a user (any role). Raises Conflict if the student ID exists. Does not commit."""
     if role not in ROLES:
         raise BadRequest(f"unknown role {role!r}")
+    # Sign-in ignores case, so uniqueness must too (one person, one account).
+    if db.scalar(select(User.id).where(func.lower(User.student_id) == student_id.lower())) is not None:
+        db.rollback()
+        raise Conflict("That registration number or email is already registered")
     user = User(student_id=student_id, full_name=full_name, password_hash=hash_password(password), role=role,
                 email=email.strip().lower() if email else None)
     db.add(user)

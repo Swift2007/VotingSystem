@@ -22,7 +22,7 @@ from app.main import create_app  # noqa: E402
 from app.models import Election  # noqa: E402
 from app.services.auth import create_user  # noqa: E402
 
-PASSWORD = "correct-horse-battery"
+PASSWORD = "correct-horse-battery-9"
 
 
 @pytest.fixture

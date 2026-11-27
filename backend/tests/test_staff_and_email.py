@@ -4,18 +4,18 @@ from conftest import PASSWORD
 
 def test_register_with_email_then_login_by_either(h):
     r = h.client.post("/auth/register", json={
-        "student_id": "BEH/01/29/24", "email": "A.Okafor@school.edu", "password": PASSWORD})
+        "student_id": "BEH 01/29/24", "email": "A.Okafor@unilia.ac.mw", "password": PASSWORD})
     assert r.status_code == 201, r.text
-    assert r.json()["user"]["email"] == "a.okafor@school.edu"
-    for who in ("BEH/01/29/24", "beh/01/29/24", "a.okafor@school.edu", "A.Okafor@School.edu"):
+    assert r.json()["user"]["email"] == "a.okafor@unilia.ac.mw"
+    for who in ("BEH 01/29/24", "beh 01/29/24", "a.okafor@unilia.ac.mw", "A.Okafor@Unilia.ac.mw"):
         ok = h.client.post("/auth/login", json={"student_id": who, "password": PASSWORD})
         assert ok.status_code == 200, who
 
 
 def test_duplicate_email_is_rejected(h):
-    body = {"email": "x@school.edu", "password": PASSWORD}
-    assert h.client.post("/auth/register", json={**body, "student_id": "r1"}).status_code == 201
-    assert h.client.post("/auth/register", json={**body, "student_id": "r2"}).status_code == 409
+    body = {"email": "x@unilia.ac.mw", "password": PASSWORD}
+    assert h.client.post("/auth/register", json={**body, "student_id": "CEN 02/01/24"}).status_code == 201
+    assert h.client.post("/auth/register", json={**body, "student_id": "CEN 02/02/24"}).status_code == 409
 
 
 def test_stats_counts_users_and_open_elections(h, admin):

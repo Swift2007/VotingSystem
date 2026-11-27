@@ -68,6 +68,7 @@ function errorMessage(status, data) {
  * @param {string} [options.idempotencyKey] Sent as Idempotency-Key (ballot retries).
  * @param {AbortSignal} [options.signal] Caller cancellation.
  * @param {number} [options.timeoutMs] Override for slow endpoints.
+ * @param {boolean} [options.keepalive] Let the request finish if the page navigates away.
  */
 export async function request(path, options = {}) {
   const {
@@ -77,6 +78,7 @@ export async function request(path, options = {}) {
     idempotencyKey = "",
     signal,
     timeoutMs = API_TIMEOUT_MS,
+    keepalive = false,
   } = options;
 
   // Local timeout that also respects the caller's AbortSignal.
@@ -92,6 +94,7 @@ export async function request(path, options = {}) {
     const response = await fetch(apiUrl(path), {
       method,
       signal: controller.signal,
+      keepalive,
       headers: {
         "Content-Type": "application/json",
         ...authHeaders(auth),

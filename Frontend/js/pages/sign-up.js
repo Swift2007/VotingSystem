@@ -24,8 +24,8 @@ if (!redirectIfSignedIn()) {
     symbol: document.querySelector('[data-rule="symbol"]'),
   };
 
-  const EMAIL_SUFFIX = "@gmail.com";
-  const REGNO_PATTERN = /^BEH\/\d{2}\/\d{2}\/\d{2}$/i;
+  const EMAIL_SUFFIX = "@unilia.ac.mw";
+  const REGNO_PATTERN = /^[A-Z]{3} \d{2}\/\d{2}\/\d{2}$/;
 
   /** Mark a field valid/invalid with hint text (email hint keeps its default note). */
   function setInvalid(inputEl, hintEl, message) {
@@ -63,7 +63,7 @@ if (!redirectIfSignedIn()) {
     return checks;
   }
 
-  /** Format badge only, real register membership is checked server-side. */
+  /** Format badge only; the server revalidates the format. */
   function refreshRegnoBadge() {
     if (!regno || !regnoBadge) return;
     const matches = REGNO_PATTERN.test(regno.value.trim());
@@ -84,6 +84,10 @@ if (!redirectIfSignedIn()) {
 
   password?.addEventListener("input", () => checkPassword(password.value));
   regno?.addEventListener("input", () => {
+    // Capitalise as the user types, keeping the cursor where it was.
+    const { selectionStart, selectionEnd } = regno;
+    regno.value = regno.value.toUpperCase();
+    regno.setSelectionRange(selectionStart, selectionEnd);
     refreshRegnoBadge();
     setInvalid(regno, regnoHint, "");
   });
@@ -133,7 +137,7 @@ if (!redirectIfSignedIn()) {
     }
 
     if (!REGNO_PATTERN.test(regnoValue)) {
-      setInvalid(regno, regnoHint, "Use the format BEH/01/29/24.");
+      setInvalid(regno, regnoHint, "Use the format CEN 01/05/24.");
       firstBad ??= regno;
     } else {
       setInvalid(regno, regnoHint, "");

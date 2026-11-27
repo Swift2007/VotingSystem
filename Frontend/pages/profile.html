@@ -47,7 +47,7 @@
 
         <main class="page page-narrow" aria-labelledby="page-title">
           <h1 id="page-title">Profile</h1>
-          <p class="page-sub">Your details, as checked against the student register.</p>
+          <p class="page-sub">Your account details.</p>
 
           <section class="profile-card" aria-label="Account details">
             <div class="profile-head">
@@ -75,8 +75,8 @@
             <form id="password-form" class="password-form" hidden novalidate>
               <label for="pw-current">Current password</label>
               <input id="pw-current" type="password" autocomplete="current-password" required>
-              <label for="pw-new">New password (8+ characters)</label>
-              <input id="pw-new" type="password" autocomplete="new-password" minlength="8" required>
+              <label for="pw-new">New password (10+ characters, with a number and a symbol)</label>
+              <input id="pw-new" type="password" autocomplete="new-password" minlength="10" required>
               <label for="pw-confirm">Confirm new password</label>
               <input id="pw-confirm" type="password" autocomplete="new-password" required>
               <button class="button button-primary" type="submit">Update password</button>

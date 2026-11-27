@@ -14,9 +14,30 @@ class AuthCredentials(BaseModel):
         return value.strip() if isinstance(value, str) else value
 
 
+REGNO_PATTERN = r"^[A-Z]{3} [0-9]{2}/[0-9]{2}/[0-9]{2}$"  # e.g. CEN 01/05/24
+EMAIL_PATTERN = r"^[^@\s]+@unilia\.ac\.mw$"
+MIN_NEW_PASSWORD = 10
+
+
+def strong_password(value: str) -> str:
+    """Rules for *new* passwords (sign-in accepts existing ones unchanged)."""
+    if not any(c.isdigit() for c in value) or all(c.isalnum() for c in value):
+        raise ValueError("Password needs at least one number and one symbol")
+    return value
+
+
 class RegisterRequest(AuthCredentials):
     full_name: str = Field(default="", max_length=120)
-    email: str | None = Field(default=None, max_length=200, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    student_id: str = Field(pattern=REGNO_PATTERN)
+    password: str = Field(min_length=MIN_NEW_PASSWORD, max_length=128)
+    email: str = Field(max_length=200, pattern=EMAIL_PATTERN)
+
+    _strong = field_validator("password")(strong_password)
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalise_email(cls, value: object) -> object:
+        return value.strip().lower() if isinstance(value, str) else value
 
 
 class LoginRequest(AuthCredentials):
@@ -47,7 +68,9 @@ class AuthResponse(BaseModel):
 
 class ChangePasswordRequest(BaseModel):
     current_password: str = Field(min_length=1, max_length=128)
-    new_password: str = Field(min_length=8, max_length=128)
+    new_password: str = Field(min_length=MIN_NEW_PASSWORD, max_length=128)
+
+    _strong = field_validator("new_password")(strong_password)
 
 
 class VerifyEmailRequest(BaseModel):

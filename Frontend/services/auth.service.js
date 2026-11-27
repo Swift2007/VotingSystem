@@ -45,8 +45,13 @@ export function isSignedIn() {
   return Boolean(getToken());
 }
 
-/** Drop token + cached ID. */
+/** Revoke the session on the server, then drop the token + cached ID. */
 export function logout() {
+  const token = getToken();
+  if (token) {
+    // keepalive: sign-out links navigate immediately. A failure still signs out locally.
+    request("/auth/logout", { method: "POST", auth: token, keepalive: true }).catch(() => {});
+  }
   clearToken();
   try {
     window.sessionStorage.removeItem(SESSION_USER_KEY);

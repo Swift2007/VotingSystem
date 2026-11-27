@@ -60,7 +60,9 @@ pwForm?.addEventListener("submit", async (event) => {
   const next = pwForm.querySelector("#pw-new");
   const confirm = pwForm.querySelector("#pw-confirm");
   if (!current?.value || !next?.value) return pwMessage("Fill in every field.");
-  if (next.value.length < 8) return pwMessage("The new password needs at least 8 characters.");
+  if (next.value.length < 10 || !/\d/.test(next.value) || !/[^A-Za-z0-9]/.test(next.value)) {
+    return pwMessage("The new password needs 10+ characters, a number and a symbol.");
+  }
   if (next.value !== confirm?.value) return pwMessage("The new passwords don’t match.");
   const submit = pwForm.querySelector('[type="submit"]');
   if (submit) submit.disabled = true;

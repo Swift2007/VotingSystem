@@ -83,7 +83,7 @@ def publish(election_id: int, admin: ElectionAdmin, db: DbSession) -> ElectionOu
     return election_out(db, admin_service.publish_results(db, admin, election_id))
 
 
-@router.patch("/users/{student_id}/role", response_model=UserResponse)
+@router.patch("/users/{student_id:path}/role", response_model=UserResponse)
 def set_role(student_id: str, payload: RoleUpdate, admin: SystemAdmin, db: DbSession) -> UserResponse:
     """Make a user an election_admin / auditor / system_admin (or back to student)."""
     return UserResponse.model_validate(admin_service.set_user_role(db, admin, student_id, payload.role))
