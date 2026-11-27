@@ -294,8 +294,13 @@ async function init() {
     } else if (election.status !== "open") {
       loadNote.textContent = election.status === "upcoming" ? "Voting has not opened yet." : "Voting is closed.";
     } else {
-      loadNote.hidden = true;
       renderBallot(candidates);
+      if (POSITIONS.length === 0) {
+        loadNote.hidden = false;
+        loadNote.textContent = "No candidates have been added to this election yet. Check back a little later.";
+      } else {
+        loadNote.hidden = true;
+      }
     }
   } catch (error) {
     if (error?.status === 401) {

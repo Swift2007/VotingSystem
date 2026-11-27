@@ -6,7 +6,7 @@ import { getSessionRole } from "../../services/auth.service.js";
 import { listElections } from "../../services/elections.service.js";
 import { getBlock, getChainStatus, listBlocks, resyncChain, tamperNode, verifyChain } from "../../services/chain.service.js";
 import { computeBlockHash, merkleRoot } from "../shared/merkle.js";
-import { el, fmtTime, hashSpan, poll } from "../shared/dom.js";
+import { el, fmtTime, hashSpan, poll, emptyState } from "../shared/dom.js";
 
 requireAuth();
 refreshIcons();
@@ -87,9 +87,15 @@ async function refreshBlocks() {
     lastSignature = signature;
     list.textContent = "";
     if (blocks.length === 0) {
-      list.appendChild(el("li", "receipt-meta", "No blocks yet. The genesis block appears with the first vote."));
+      list.appendChild(emptyState({
+        icon: "link",
+        title: "No blocks yet",
+        text: "The first block will appear here as soon as a vote is cast in this election.",
+        tag: "li",
+      }));
     }
     blocks.forEach((b) => list.appendChild(blockCard(b)));
+    refreshIcons();
   } catch (error) {
     list.textContent = "";
     list.appendChild(el("li", "receipt-meta", error?.message || "Could not load blocks."));
@@ -207,7 +213,15 @@ select.addEventListener("change", () => selectElection(Number(select.value)));
 try {
   const elections = await listElections();
   if (elections.length === 0) {
-    say(note, "There are no elections yet.");
+    say(note, "");
+    list.textContent = "";
+    list.appendChild(emptyState({
+      icon: "boxes",
+      title: "No elections to explore yet",
+      text: "Once an election is created, its blockchain will show up here block by block.",
+      tag: "li",
+    }));
+    refreshIcons();
   } else {
     elections.forEach((e) => select.add(new Option(e.title, String(e.id))));
     const wanted = Number(new URLSearchParams(window.location.search).get("id"));

@@ -25,7 +25,7 @@ if (!redirectIfSignedIn()) {
   };
 
   const EMAIL_SUFFIX = "@unilia.ac.mw";
-  const REGNO_PATTERN = /^[A-Z]{3} \d{2}\/\d{2}\/\d{2}$/;
+  const REGNO_PATTERN = /^[A-Z]{3}\/\d{2}\/\d{2}\/\d{2}$/;
 
   /** Mark a field valid/invalid with hint text (email hint keeps its default note). */
   function setInvalid(inputEl, hintEl, message) {
@@ -137,7 +137,7 @@ if (!redirectIfSignedIn()) {
     }
 
     if (!REGNO_PATTERN.test(regnoValue)) {
-      setInvalid(regno, regnoHint, "Use the format CEN 01/05/24.");
+      setInvalid(regno, regnoHint, "Use the format CEN/01/05/24.");
       firstBad ??= regno;
     } else {
       setInvalid(regno, regnoHint, "");
@@ -186,7 +186,7 @@ if (!redirectIfSignedIn()) {
         });
         regno?.focus();
       } else if (error?.status === 422) {
-        note("Check your entries: registration number like CEN 01/05/24, an @unilia.ac.mw email, and a strong password.");
+        note("Check your entries: registration number like CEN/01/05/24, an @unilia.ac.mw email, and a strong password.");
       } else if (error?.status === 0) {
         note("Cannot reach the server. Check your connection and try again.");
       } else {

@@ -8,7 +8,7 @@ import { getElection, listCandidates } from "../../services/elections.service.js
 import {
   addCandidate, closeElection, deleteCandidate, getTurnout, publishResults, tallyElection,
 } from "../../services/admin.service.js";
-import { el, fmtTime } from "../shared/dom.js";
+import { el, fmtTime, emptyState } from "../shared/dom.js";
 
 requireAuth();
 refreshIcons();
@@ -102,7 +102,14 @@ async function render() {
   document.querySelector("#cand-form").hidden = !editable;
   const list = document.querySelector("#cand-list");
   list.textContent = "";
-  if (candidates.length === 0) list.appendChild(el("li", "receipt-meta", "No candidates yet."));
+  if (candidates.length === 0) {
+    list.appendChild(emptyState({
+      icon: "users",
+      title: "No candidates yet",
+      text: "Add candidates for each position so voters have choices when the election opens.",
+      tag: "li",
+    }));
+  }
   for (const c of candidates) {
     const li = el("li");
     li.appendChild(el("span", "", `${c.position}, ${c.full_name}`));
@@ -110,6 +117,7 @@ async function render() {
     list.appendChild(li);
   }
 
+  refreshIcons();
 }
 
 document.querySelector("#cand-form").addEventListener("submit", async (event) => {

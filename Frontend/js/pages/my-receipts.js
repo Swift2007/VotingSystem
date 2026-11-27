@@ -4,6 +4,7 @@
 import { refreshIcons } from "../shared/icons.js";
 import { requireAuth } from "../shared/session.js";
 import { listMyReceipts } from "../../services/receipt.service.js";
+import { emptyState } from "../shared/dom.js";
 
 // Signed-out visitors bounce to sign-in; sign-out links clear the token.
 requireAuth();
@@ -102,10 +103,12 @@ const list = document.querySelector(".receipt-list");
 if (list) {
   list.textContent = "";
   if (items.length === 0) {
-    const empty = document.createElement("li");
-    empty.className = "receipt-meta";
-    empty.textContent = "No receipts yet. Receipts from votes cast in this browser appear here; keep the code you were shown to verify later.";
-    list.appendChild(empty);
+    list.appendChild(emptyState({
+      icon: "receipt-text",
+      title: "No receipts yet",
+      text: "After you vote, your receipt code will appear here so you can verify it was counted.",
+      tag: "li",
+    }));
   }
   for (const item of items) list.appendChild(receiptCard(item));
   wireCopyButtons(list);

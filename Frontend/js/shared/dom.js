@@ -30,3 +30,23 @@ export function poll(fn, ms) {
   const id = window.setInterval(fn, ms);
   (window.__spaCleanups ??= []).push(() => window.clearInterval(id));
 }
+
+/**
+ * Friendly empty state block. Call refreshIcons() after inserting into the DOM.
+ * @param {{icon?:string, title:string, text:string, actionLabel?:string, actionHref?:string, tag?:string}} opts
+ */
+export function emptyState({ icon = "inbox", title, text, actionLabel, actionHref, tag = "div" }) {
+  const wrap = el(tag, "empty-state");
+  const iconWrap = el("span", "empty-state-icon");
+  iconWrap.setAttribute("aria-hidden", "true");
+  const i = document.createElement("i");
+  i.setAttribute("data-lucide", icon);
+  iconWrap.appendChild(i);
+  wrap.append(iconWrap, el("p", "empty-state-title", title), el("p", "empty-state-text", text));
+  if (actionLabel && actionHref) {
+    const a = el("a", "button button-outline button-small", actionLabel);
+    a.href = actionHref;
+    wrap.appendChild(a);
+  }
+  return wrap;
+}

@@ -36,7 +36,7 @@ Creates test accounts, all with password **`demo-password`**:
 
 These test accounts are created by the seed script, so they skip the sign-up rules. New sign-ups need:
 
-* a registration number like `CEN 01/05/24` or `FSN 01/56/24` (all caps),
+* a registration number like `CEN/01/05/24` or `FSN/01/56/24` (all caps),
 * an email ending in `@unilia.ac.mw`,
 * a password of 8+ characters with a number and a symbol.
 

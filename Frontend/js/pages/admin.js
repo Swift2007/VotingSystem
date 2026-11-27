@@ -4,7 +4,7 @@ import { ADMIN_ROLES, requireAuth } from "../shared/session.js";
 import { getSessionRole } from "../../services/auth.service.js";
 import { listElections } from "../../services/elections.service.js";
 import { createElection, getStats } from "../../services/admin.service.js";
-import { el, fmtTime } from "../shared/dom.js";
+import { el, fmtTime, emptyState } from "../shared/dom.js";
 
 requireAuth();
 refreshIcons();
@@ -67,8 +67,16 @@ async function load() {
   try {
     const elections = await listElections();
     list.textContent = "";
-    if (elections.length === 0) list.appendChild(el("li", "receipt-meta", "No elections yet."));
+    if (elections.length === 0) {
+      list.appendChild(emptyState({
+        icon: "calendar-plus",
+        title: "No elections yet",
+        text: "Create your first election to get started with candidates, voting, and results.",
+        tag: "li",
+      }));
+    }
     [...elections].reverse().forEach((e) => list.appendChild(card(e)));
+    refreshIcons();
   } catch (error) {
     if (error?.status === 401) window.location.href = "./sign-in.html";
     else list.appendChild(el("li", "receipt-meta", error?.message || "Could not load elections."));

@@ -7,6 +7,8 @@ import { refreshIcons } from "../shared/icons.js";
 import { getSessionUser } from "../../services/auth.service.js";
 import { requireAuth } from "../shared/session.js";
 import { listElections } from "../../services/elections.service.js";
+import { listMyReceipts } from "../../services/receipt.service.js";
+import { emptyState } from "../shared/dom.js";
 
 // Signed-out visitors bounce to sign-in; sign-out links clear the token.
 requireAuth();
@@ -98,12 +100,63 @@ try {
   const data = await listElections();
   const items = Array.isArray(data) ? data : data?.elections;
   const list = document.querySelector(".election-cards");
-  if (Array.isArray(items) && items.length > 0 && list) {
+  if (Array.isArray(items) && list) {
     list.textContent = "";
-    for (const item of items) list.appendChild(electionCard(item));
+    if (items.length === 0) {
+      list.appendChild(emptyState({
+        icon: "vote",
+        title: "No elections right now",
+        text: "When an election opens, it’ll show up here so you can cast your vote.",
+        tag: "li",
+      }));
+    } else {
+      for (const item of items) list.appendChild(electionCard(item));
+    }
     paintStats(items);
     refreshIcons();
   }
 } catch {
   // status 0 (backend missing/offline): static demo HTML remains as preview.
+}
+
+// Recent receipts: render from local browser storage, with a friendly empty state.
+try {
+  const receipts = await listMyReceipts();
+  const recentList = document.querySelector(".mini-receipts");
+  if (recentList) {
+    recentList.textContent = "";
+    const recent = Array.isArray(receipts) ? receipts.slice(0, 3) : [];
+    if (recent.length === 0) {
+      recentList.appendChild(emptyState({
+        icon: "receipt-text",
+        title: "No receipts yet",
+        text: "When you vote, your receipt will appear here for quick verification.",
+        tag: "li",
+      }));
+    } else {
+      for (const item of recent) {
+        const li = document.createElement("li");
+        const left = document.createElement("div");
+        const code = document.createElement("p");
+        code.className = "mini-code";
+        code.textContent = item?.code ?? "";
+        const meta = document.createElement("p");
+        meta.className = "receipt-meta";
+        const title = item?.election_title ?? "Election";
+        const when = item?.cast_at ? new Date(item.cast_at).toLocaleDateString() : "";
+        meta.textContent = when ? `${title} · ${when}` : title;
+        left.append(code, meta);
+        const verify = document.createElement("a");
+        verify.className = "inline-link";
+        verify.href = "./verify-receipt.html";
+        verify.dataset.code = item?.code ?? "";
+        verify.textContent = "Verify →";
+        li.append(left, verify);
+        recentList.appendChild(li);
+      }
+    }
+    refreshIcons();
+  }
+} catch {
+  // Keep static demo receipts if local storage is unavailable.
 }

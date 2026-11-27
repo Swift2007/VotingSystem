@@ -5,6 +5,7 @@
 import { refreshIcons } from "../shared/icons.js";
 import { requireAuth } from "../shared/session.js";
 import { listResults } from "../../services/results.service.js";
+import { emptyState } from "../shared/dom.js";
 
 // Signed-out visitors bounce to sign-in; sign-out links clear the token.
 requireAuth();
@@ -103,10 +104,11 @@ try {
   if (page) {
     page.querySelectorAll(".result-election").forEach((node) => node.remove());
     if (items.length === 0) {
-      const none = document.createElement("p");
-      none.className = "page-sub";
-      none.textContent = "No results have been published yet.";
-      page.appendChild(none);
+      page.appendChild(emptyState({
+        icon: "trophy",
+        title: "No results published yet",
+        text: "Once an election closes and results are published, they’ll appear here for everyone to see.",
+      }));
     }
     for (const item of items) page.appendChild(resultSection(item));
     paintBars(page);

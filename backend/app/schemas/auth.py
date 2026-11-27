@@ -14,7 +14,7 @@ class AuthCredentials(BaseModel):
         return value.strip() if isinstance(value, str) else value
 
 
-REGNO_PATTERN = r"^[A-Z]{3} [0-9]{2}/[0-9]{2}/[0-9]{2}$"  # e.g. CEN 01/05/24
+REGNO_PATTERN = r"^[A-Z]{3}/[0-9]{2}/[0-9]{2}/[0-9]{2}$"  # e.g. CEN/01/05/24
 EMAIL_PATTERN = r"^[^@\s]+@unilia\.ac\.mw$"
 MIN_NEW_PASSWORD = 8
 
@@ -28,7 +28,7 @@ def strong_password(value: str) -> str:
 
 class RegisterRequest(AuthCredentials):
     full_name: str = Field(default="", max_length=120)
-    student_id: str = Field(pattern=REGNO_PATTERN)
+    student_id: str = Field(pattern=REGNO_PATTERN, max_length=15)
     password: str = Field(min_length=MIN_NEW_PASSWORD, max_length=128)
     email: str = Field(max_length=200, pattern=EMAIL_PATTERN)
 
