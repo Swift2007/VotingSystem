@@ -98,17 +98,17 @@ const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce
 async function navigate(url, { push = true, replace = false } = {}) {
   const target = new URL(url, location.href);
   const animate = !reducedMotion();
-  if (animate) document.body.classList.add("page-leaving");
+  if (animate) {
+    document.body.classList.add("page-leaving");
+    await sleep(180);
+  }
 
   runCleanups();
   let html;
   try {
-    const fetchPromise = fetch(target.href).then((response) => {
-      if (!response.ok) throw new Error("bad status");
-      return response.text();
-    });
-    if (animate) await sleep(160);
-    html = await fetchPromise;
+    const response = await fetch(target.href, { cache: "no-store" });
+    if (!response.ok) throw new Error("bad status");
+    html = await response.text();
   } catch {
     document.body.classList.remove("page-leaving");
     location.href = target.href; // fallback: full page load
@@ -121,11 +121,12 @@ async function navigate(url, { push = true, replace = false } = {}) {
   document.title = doc.title;
   document.body.innerHTML = doc.body.innerHTML;
   document.body.classList.remove("page-leaving");
-  if (!reducedMotion()) {
+  if (animate) {
     document.body.classList.add("page-enter");
     window.setTimeout(() => document.body.classList.remove("page-enter"), 220);
   }
-  refreshIcons(); // show icons immediately; bootPage may await data
+  refreshIcons();
+  window.setTimeout(() => refreshIcons(), 300);
   if (replace) history.replaceState({}, "", target.href);
   else if (push) history.pushState({}, "", target.href);
   try {
