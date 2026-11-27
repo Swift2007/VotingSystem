@@ -1,0 +1,25 @@
+# Render Blueprint: API server.
+# In Render: New > Blueprint, then set "Blueprint Path" to backend/render.yaml
+services:
+  - type: web
+    name: votex-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Seeds the demo accounts + a 2-hour election on every start (the free plan's disk is wiped on restart).
+    # --proxy-headers: rate limits apply per visitor, not to Render's proxy.
+    startCommand: python -m scripts.seed_demo && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      # URL of the static site, no trailing slash, e.g. https://votex-web.onrender.com
+      - key: CORS_ORIGINS
+        sync: false
+      # No mail server: show the email code on the verify page (showcase only).
+      - key: DEV_SHOW_OTP
+        value: "true"
+      # "true" enables the tamper demo. Anyone who knows the demo sysadmin password could then use it.
+      - key: ENABLE_SIMULATION_TOOLS
+        value: "false"

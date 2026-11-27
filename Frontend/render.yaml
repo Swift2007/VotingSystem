@@ -1,0 +1,16 @@
+# Render Blueprint: static frontend.
+# In Render: New > Blueprint, then set "Blueprint Path" to Frontend/render.yaml
+services:
+  - type: web
+    name: votex-web
+    runtime: static
+    rootDir: Frontend
+    # Writes the API address into every page. Changing API_BASE_URL needs a redeploy.
+    buildCommand: |
+      test -n "$API_BASE_URL" || { echo "Set API_BASE_URL"; exit 1; }
+      sed -i "s|<head>|<head><meta name=\"api-base\" content=\"$API_BASE_URL\">|" index.html pages/*.html
+    staticPublishPath: .
+    envVars:
+      # URL of the API service, e.g. https://votex-api.onrender.com
+      - key: API_BASE_URL
+        sync: false
