@@ -4,6 +4,7 @@
 // No codes or passwords are logged here.
 import { requireAuth } from "../shared/session.js";
 import { sendEmailCode, verifyEmailCode } from "../../services/auth.service.js";
+import { goTo } from "../shared/nav.js";
 
 requireAuth();
 const form = document.querySelector("#verify-form");
@@ -99,18 +100,14 @@ function showNote(text) {
   noteBox.textContent = text;
 }
 
-/** Request a code. The backend logs it (no mail server); dev_code is only present in demo mode. */
+/** Request a code. The backend logs it if email is not configured. */
 async function requestCode() {
   try {
     const result = await sendEmailCode();
-    showNote(
-      result?.dev_code
-        ? `Demo mode: your code is ${result.dev_code}.`
-        : "A code was sent. No mail server is configured, so check the backend console for it.",
-    );
+    showNote("A code was sent. Check your email or the server console if mail is not configured.");
   } catch (error) {
     if (error?.status === 409) {
-      window.location.assign("./sign-up-done.html"); // already verified
+      goTo("./sign-up-done.html", { replace: true }); // already verified
       return;
     }
     showNote(error?.message || "Could not send a code. Try again.");
@@ -140,14 +137,24 @@ form?.addEventListener("submit", async (event) => {
 
   try {
     await verifyEmailCode(code());
-    window.location.assign("./sign-up-done.html");
+    goTo("./sign-up-done.html", { replace: true });
   } catch (error) {
     submitButton.disabled = false;
     submitButton.textContent = originalLabel;
     refreshSubmit();
     if (errorBox) {
       errorBox.hidden = false;
-      if (error?.message && error.status === 400) errorBox.textContent = error.message;
+      if (error?.status === 401) {
+        goTo("./sign-in.html", { replace: true });
+        return;
+      }
+      if (error?.status === 0) {
+        errorBox.textContent = "Can’t reach the server. Check your connection and try again.";
+      } else if (error?.message) {
+        errorBox.textContent = error.message;
+      } else {
+        errorBox.textContent = "That code didn’t work. Please try again.";
+      }
     }
     inputs.forEach((input) => input.setAttribute("aria-invalid", "true"));
     inputs[0]?.focus();

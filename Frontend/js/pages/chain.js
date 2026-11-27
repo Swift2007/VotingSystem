@@ -7,6 +7,7 @@ import { listElections } from "../../services/elections.service.js";
 import { getBlock, getChainStatus, listBlocks, resyncChain, tamperNode, verifyChain } from "../../services/chain.service.js";
 import { computeBlockHash, merkleRoot } from "../shared/merkle.js";
 import { el, fmtTime, hashSpan, poll, emptyState } from "../shared/dom.js";
+import { goTo } from "../shared/nav.js";
 
 requireAuth();
 refreshIcons();
@@ -230,6 +231,6 @@ try {
     poll(() => { refreshStatus(); refreshBlocks(); }, 4000);
   }
 } catch (error) {
-  if (error?.status === 401) window.location.href = "./sign-in.html";
+  if (error?.status === 401) goTo("./sign-in.html", { replace: true });
   else say(note, error?.message || "Could not load elections.");
 }

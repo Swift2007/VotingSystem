@@ -1,10 +1,7 @@
-// Dashboard overview: GET /elections via services/, rendered into the same
-// .election-cards as the static demo HTML. When the backend is missing
-// (network error), demo cards stay untouched so the page still previews.
-// Receipt handoff uses sessionStorage (never the URL) via delegation,
-// so dynamically rendered links work too.
+// Dashboard overview: GET /elections via services/, rendered into the election list.
+// When the backend is unavailable, show a friendly message instead of mock data.
 import { refreshIcons } from "../shared/icons.js";
-import { getSessionUser } from "../../services/auth.service.js";
+import { getSessionName, getSessionUser } from "../../services/auth.service.js";
 import { requireAuth } from "../shared/session.js";
 import { listElections } from "../../services/elections.service.js";
 import { listMyReceipts } from "../../services/receipt.service.js";
@@ -13,14 +10,14 @@ import { emptyState } from "../shared/dom.js";
 // Signed-out visitors bounce to sign-in; sign-out links clear the token.
 requireAuth();
 
-const who = getSessionUser();
+const who = getSessionName() || getSessionUser();
 const heading = document.querySelector("#page-title");
 if (heading && who) heading.textContent = `Welcome, ${who}`;
 
 refreshIcons();
 window.addEventListener("load", refreshIcons, { once: true });
 
-// Delegated: covers both static demo links and API-rendered ones.
+// Delegated: covers API-rendered links.
 document.addEventListener("click", (event) => {
   const link = event.target instanceof Element ? event.target.closest("[data-code]") : null;
   if (!link || !(link instanceof HTMLElement)) return;
@@ -68,7 +65,14 @@ function electionCard(item) {
   side.className = "election-side";
   const pill = document.createElement("span");
   pill.className = `pill ${chrome.pill}`;
-  pill.textContent = item?.status_label ?? chrome.label;
+  const pillIconName = status === "open" ? "check" : status === "upcoming" ? "clock" : "";
+  if (pillIconName) {
+    const pillIcon = document.createElement("i");
+    pillIcon.dataset.lucide = pillIconName;
+    pillIcon.setAttribute("aria-hidden", "true");
+    pill.append(pillIcon);
+  }
+  pill.append(item?.status_label ?? chrome.label);
   side.appendChild(pill);
 
   if (chrome.action) {
@@ -94,8 +98,8 @@ function paintStats(items) {
   if (tiles[2]) tiles[2].textContent = String(by("upcoming"));
 }
 
-// API-first: replace demo cards only when the backend answers.
-// Expected: an array, or { elections: [...] }. Anything else keeps demo HTML.
+// API-first: replace cards with API results when available.
+// Expected: an array, or { elections: [...] }.
 try {
   const data = await listElections();
   const items = Array.isArray(data) ? data : data?.elections;
@@ -116,7 +120,18 @@ try {
     refreshIcons();
   }
 } catch {
-  // status 0 (backend missing/offline): static demo HTML remains as preview.
+  const list = document.querySelector(".election-cards");
+  if (list) {
+    list.textContent = "";
+    list.appendChild(emptyState({
+      icon: "vote",
+      title: "Couldn’t load elections",
+      text: "Check your connection and refresh the page.",
+      tag: "li",
+    }));
+    paintStats([]);
+    refreshIcons();
+  }
 }
 
 // Recent receipts: render from local browser storage, with a friendly empty state.
@@ -130,7 +145,7 @@ try {
       recentList.appendChild(emptyState({
         icon: "receipt-text",
         title: "No receipts yet",
-        text: "When you vote, your receipt will appear here for quick verification.",
+        text: "Receipts are provided by the server when available.",
         tag: "li",
       }));
     } else {
@@ -158,5 +173,15 @@ try {
     refreshIcons();
   }
 } catch {
-  // Keep static demo receipts if local storage is unavailable.
+  const recentList = document.querySelector(".mini-receipts");
+  if (recentList) {
+    recentList.textContent = "";
+    recentList.appendChild(emptyState({
+      icon: "receipt-text",
+      title: "No receipts yet",
+      text: "Receipts are provided by the server when available.",
+      tag: "li",
+    }));
+    refreshIcons();
+  }
 }

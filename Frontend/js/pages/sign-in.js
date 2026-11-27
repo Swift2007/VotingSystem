@@ -3,6 +3,7 @@
 // generic errors (never reveal which IDs exist), and post-login redirect.
 import { login } from "../../services/auth.service.js";
 import { homePage, loginRedirectTarget, redirectIfSignedIn } from "../shared/session.js";
+import { goTo } from "../shared/nav.js";
 
 // Already signed in (e.g. back-button after logout in another tab skipped)
 // → skip straight to the app instead of showing the form.
@@ -47,21 +48,6 @@ if (redirectIfSignedIn()) {
     if (!errorBox) return;
     errorBox.hidden = true;
     errorBox.textContent = "";
-  }
-
-  // Test-account helper: only shown when served from localhost.
-  const demoBox = document.querySelector("#demo-accounts");
-  if (demoBox && ["localhost", "127.0.0.1"].includes(window.location.hostname)) {
-    demoBox.hidden = false;
-    demoBox.addEventListener("click", (event) => {
-      const button = event.target instanceof Element ? event.target.closest("[data-demo]") : null;
-      if (!button || !(identifier instanceof HTMLInputElement) || !(password instanceof HTMLInputElement)) return;
-      identifier.value = button.dataset.demo ?? "";
-      password.value = "demo-password";
-      clearError();
-      setHint(identifierHint, identifier, "");
-      setHint(passwordHint, password, "");
-    });
   }
 
   showToggle?.addEventListener("click", () => {
@@ -119,8 +105,8 @@ if (redirectIfSignedIn()) {
 
     try {
       await login(idValue, pwValue);
-      // Success → full load so the next page boots with the fresh session.
-      window.location.href = loginRedirectTarget(homePage());
+      // Success → take the user into the app.
+      goTo(loginRedirectTarget(homePage()), { replace: true });
     } catch (error) {
       // Generic 401 message for both fields so it never reveals which IDs exist.
       if (error?.status === 401) {

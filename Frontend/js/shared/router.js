@@ -92,15 +92,25 @@ function syncMeta(doc) {
   if (next && current) current.setAttribute("content", next.getAttribute("content") ?? "");
 }
 
-async function navigate(url, { push = true } = {}) {
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+
+async function navigate(url, { push = true, replace = false } = {}) {
   const target = new URL(url, location.href);
+  const animate = !reducedMotion();
+  if (animate) document.body.classList.add("page-leaving");
+
   runCleanups();
   let html;
   try {
-    const response = await fetch(target.href);
-    if (!response.ok) throw new Error("bad status");
-    html = await response.text();
+    const fetchPromise = fetch(target.href).then((response) => {
+      if (!response.ok) throw new Error("bad status");
+      return response.text();
+    });
+    if (animate) await sleep(160);
+    html = await fetchPromise;
   } catch {
+    document.body.classList.remove("page-leaving");
     location.href = target.href; // fallback: full page load
     return;
   }
@@ -110,8 +120,19 @@ async function navigate(url, { push = true } = {}) {
   syncMeta(doc);
   document.title = doc.title;
   document.body.innerHTML = doc.body.innerHTML;
-  if (push) history.pushState({}, "", target.href);
-  await bootPage(target.href);
+  document.body.classList.remove("page-leaving");
+  if (!reducedMotion()) {
+    document.body.classList.add("page-enter");
+    window.setTimeout(() => document.body.classList.remove("page-enter"), 220);
+  }
+  refreshIcons(); // show icons immediately; bootPage may await data
+  if (replace) history.replaceState({}, "", target.href);
+  else if (push) history.pushState({}, "", target.href);
+  try {
+    await bootPage(target.href);
+  } finally {
+    refreshIcons();
+  }
   if (target.hash) {
     document.querySelector(target.hash)?.scrollIntoView();
   } else {
@@ -142,6 +163,13 @@ document.addEventListener("click", (event) => {
 window.addEventListener("popstate", () => {
   navigate(location.href, { push: false });
 });
+
+window.__votexNavigate = navigate;
+
+if (!reducedMotion()) {
+  document.body.classList.add("page-enter");
+  window.setTimeout(() => document.body.classList.remove("page-enter"), 220);
+}
 
 // Boot the page we landed on (covers full loads and back/forward).
 bootPage(location.href);

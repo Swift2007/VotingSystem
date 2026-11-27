@@ -2,7 +2,7 @@
 // Details come live from GET /auth/me; password change uses POST /auth/change-password.
 import { refreshIcons } from "../shared/icons.js";
 import { requireAuth, wireSignOut } from "../shared/session.js";
-import { changePassword, getSessionUser, me } from "../../services/auth.service.js";
+import { changePassword, getSessionName, getSessionUser, me, rememberProfile } from "../../services/auth.service.js";
 import { listMyReceipts } from "../../services/receipt.service.js";
 
 // Signed-out visitors bounce to sign-in; sign-out links clear the token.
@@ -21,20 +21,29 @@ const setText = (selector, text) => {
 // Live account details from GET /auth/me (requireAuth() handles expired sessions).
 try {
   const profile = await me();
+  rememberProfile(profile);
   const id = profile?.student_id ?? getSessionUser();
-  setText("#profile-name", id || "Student");
-  setText("#profile-initials", (id || "?").replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "?");
+  const fullName = profile?.full_name?.trim() || getSessionName() || id || "Student";
+  setText("#profile-name", fullName);
+  const initials = fullName
+    .split(/[\s@._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+  setText("#profile-initials", initials || (id || "?").replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "?");
   setText("#profile-regno", id || "—");
   setText("#profile-email", profile?.email ? `${profile.email}${profile.email_verified ? " ✓" : " (not verified)"}` : "—");
   if (profile?.role && profile.role !== "student") setText("#profile-pill", profile.role.replace("_", " "));
 } catch {
-  setText("#profile-name", getSessionUser() || "Student");
+  const fallback = getSessionName() || getSessionUser() || "Student";
+  setText("#profile-name", fallback);
 }
 
 try {
-  setText("#profile-votes", String((await listMyReceipts()).length));
+  setText("#profile-votes", "—");
 } catch {
-  // Receipts are browser-local; ignore failures.
+  // ignore
 }
 
 const pwButton = document.querySelector("#password-btn");

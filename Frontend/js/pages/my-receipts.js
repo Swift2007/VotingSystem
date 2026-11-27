@@ -1,6 +1,4 @@
-// My Receipts: receipts saved in this browser when the vote was cast (the server
-// keeps only a hash, so this is the only copy), rendered into .receipt-list.
-// Copy + verify handoff work on the rendered cards.
+// My Receipts: shows receipt data from the backend when available.
 import { refreshIcons } from "../shared/icons.js";
 import { requireAuth } from "../shared/session.js";
 import { listMyReceipts } from "../../services/receipt.service.js";
@@ -74,7 +72,10 @@ function receiptCard(item) {
 
   const pill = document.createElement("span");
   pill.className = `pill ${counted ? "pill-counted" : "pill-recorded"}`;
-  pill.textContent = counted ? "Counted" : "Recorded";
+  const pillIcon = document.createElement("i");
+  pillIcon.dataset.lucide = counted ? "check" : "clock";
+  pillIcon.setAttribute("aria-hidden", "true");
+  pill.append(pillIcon, counted ? "Counted" : "Recorded");
   top.append(head, pill);
 
   const row = document.createElement("div");
@@ -85,7 +86,12 @@ function receiptCard(item) {
   copy.className = "copy-btn";
   copy.type = "button";
   copy.dataset.copy = code;
-  copy.textContent = "Copy";
+  const copyIcon = document.createElement("i");
+  copyIcon.dataset.lucide = "copy";
+  copyIcon.setAttribute("aria-hidden", "true");
+  const copyLabel = document.createElement("span");
+  copyLabel.textContent = "Copy";
+  copy.append(copyIcon, copyLabel);
   row.append(codeEl, copy);
 
   const verify = document.createElement("a");
@@ -106,7 +112,7 @@ if (list) {
     list.appendChild(emptyState({
       icon: "receipt-text",
       title: "No receipts yet",
-      text: "After you vote, your receipt code will appear here so you can verify it was counted.",
+      text: "Receipts are provided by the server when available.",
       tag: "li",
     }));
   }

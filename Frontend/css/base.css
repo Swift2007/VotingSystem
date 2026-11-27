@@ -269,3 +269,37 @@ ol {
     align-items: flex-start;
   }
 }
+
+/* SPA page transitions */
+body.page-leaving {
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+body.page-enter {
+  animation: votex-page-enter 180ms ease;
+}
+
+@keyframes votex-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.page-leaving {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  body.page-enter {
+    animation: none;
+  }
+}

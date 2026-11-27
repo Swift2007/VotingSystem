@@ -6,6 +6,7 @@ import { refreshIcons } from "../shared/icons.js";
 import { requireAuth } from "../shared/session.js";
 import { listResults } from "../../services/results.service.js";
 import { emptyState } from "../shared/dom.js";
+import { goTo } from "../shared/nav.js";
 
 // Signed-out visitors bounce to sign-in; sign-out links clear the token.
 requireAuth();
@@ -43,7 +44,10 @@ function resultSection(item) {
   titleWrap.append(h2, meta);
   const pill = document.createElement("span");
   pill.className = "pill pill-counted";
-  pill.textContent = "Published";
+  const pillIcon = document.createElement("i");
+  pillIcon.dataset.lucide = "check";
+  pillIcon.setAttribute("aria-hidden", "true");
+  pill.append(pillIcon, "Published");
   head.append(titleWrap, pill);
   section.appendChild(head);
 
@@ -56,6 +60,9 @@ function resultSection(item) {
     const winners = rows.filter((r) => (pos.winner_ids ?? []).includes(r.candidate_id));
     const winnerCard = document.createElement("p");
     winnerCard.className = "winner-card";
+    const winnerIcon = document.createElement("i");
+    winnerIcon.dataset.lucide = "trophy";
+    winnerIcon.setAttribute("aria-hidden", "true");
     const strong = document.createElement("strong");
     strong.textContent = pos?.tie
       ? `Tie: ${winners.map((w) => w.full_name).join(", ")}`
@@ -65,7 +72,7 @@ function resultSection(item) {
     sub.textContent = `${winners[0]?.votes ?? 0} votes`;
     const wrap = document.createElement("span");
     wrap.append(strong, sub);
-    winnerCard.append(wrap);
+    winnerCard.append(winnerIcon, wrap);
 
     const bars = document.createElement("ul");
     bars.className = "bars";
@@ -92,7 +99,10 @@ function resultSection(item) {
 
   const note = document.createElement("p");
   note.className = "certified-note";
-  note.textContent = "Certified from the tamper-evident record. Individual choices are never shown.";
+  const noteIcon = document.createElement("i");
+  noteIcon.dataset.lucide = "shield-check";
+  noteIcon.setAttribute("aria-hidden", "true");
+  note.append(noteIcon, "Certified from the tamper-evident record. Individual choices are never shown.");
   section.appendChild(note);
   return section;
 }
@@ -115,6 +125,6 @@ try {
     refreshIcons();
   }
 } catch (error) {
-  if (error?.status === 401) window.location.href = "./sign-in.html";
+  if (error?.status === 401) goTo("./sign-in.html", { replace: true });
   // Otherwise (offline): static preview HTML remains.
 }

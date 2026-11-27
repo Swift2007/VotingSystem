@@ -4,6 +4,7 @@
 // and the flow continues to verify-email.html.
 import { register } from "../../services/auth.service.js";
 import { redirectIfSignedIn } from "../shared/session.js";
+import { goTo } from "../shared/nav.js";
 
 // Signed-in users don't need a second account.
 if (!redirectIfSignedIn()) {
@@ -177,7 +178,7 @@ if (!redirectIfSignedIn()) {
       } catch {
         // Recap convenience only; the session token is what matters.
       }
-      window.location.href = "./verify-email.html";
+      goTo("./verify-email.html", { replace: true });
     } catch (error) {
       if (error?.status === 409) {
         note("That registration number or email is already registered. ", {

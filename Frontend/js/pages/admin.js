@@ -5,13 +5,14 @@ import { getSessionRole } from "../../services/auth.service.js";
 import { listElections } from "../../services/elections.service.js";
 import { createElection, getStats } from "../../services/admin.service.js";
 import { el, fmtTime, emptyState } from "../shared/dom.js";
+import { goTo } from "../shared/nav.js";
 
 requireAuth();
 refreshIcons();
 window.addEventListener("load", refreshIcons, { once: true });
 
 const role = getSessionRole();
-if (!ADMIN_ROLES.includes(role)) window.location.replace("./dashboard.html");
+if (!ADMIN_ROLES.includes(role)) goTo("./dashboard.html", { replace: true });
 
 const list = document.querySelector("#admin-elections");
 const form = document.querySelector("#create-form");
@@ -78,7 +79,7 @@ async function load() {
     [...elections].reverse().forEach((e) => list.appendChild(card(e)));
     refreshIcons();
   } catch (error) {
-    if (error?.status === 401) window.location.href = "./sign-in.html";
+    if (error?.status === 401) goTo("./sign-in.html", { replace: true });
     else list.appendChild(el("li", "receipt-meta", error?.message || "Could not load elections."));
   }
 }
@@ -97,15 +98,19 @@ if (role !== "election_admin") {
   document.querySelector("#new-closes").value = localValue(63);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    const submit = form.querySelector('[type="submit"]');
+    if (submit?.disabled) return;
     const title = document.querySelector("#new-title").value.trim();
     const opens = document.querySelector("#new-opens").value;
     const closes = document.querySelector("#new-closes").value;
     if (!title || !opens || !closes) return say("Fill in the title and both times.");
+    if (submit) { submit.disabled = true; submit.textContent = "Creating…"; }
     try {
       const e = await createElection(title, new Date(opens).toISOString(), new Date(closes).toISOString());
-      window.location.href = `./admin-election.html?id=${e.id}`;
+      goTo(`./admin-election.html?id=${e.id}`);
     } catch (error) {
-      say(error?.status === 422 ? "Check the title and dates (closing must be after opening)." : error?.message || "Could not create the election.");
+      say(error?.status === 422 ? "Check the title and dates (closing must be after opening)." : error?.status === 0 ? "Can’t reach the server. Check your connection and try again." : error?.message || "Could not create the election.");
+      if (submit) { submit.disabled = false; submit.textContent = "Create"; }
     }
   });
 }
