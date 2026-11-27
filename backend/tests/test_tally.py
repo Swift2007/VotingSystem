@@ -3,6 +3,7 @@ from app import database
 from app.blockchain.hashing import hash_object
 from app.models import Ballot
 from app.services.tally import count_ballots
+from tests.conftest import drop_update_guard
 
 ALLOWED = {"President": {1, 2, 3}, "Treasurer": {4, 5}}
 
@@ -88,7 +89,7 @@ def test_corrupted_ciphertext_counts_as_invalid(h, admin, keys):
     """A ballot whose ciphertext was damaged is reported as invalid, not dropped (tests bypass the trigger)."""
     eid, _ = run_election(h, admin, [(0, 0), (1, 1)])
     with database.engine.begin() as conn:
-        conn.exec_driver_sql("DROP TRIGGER trg_ballots_no_update")
+        drop_update_guard(conn, "ballots")
     with database.SessionLocal() as db:
         b = db.query(Ballot).first()
         b.encrypted_ballot = b.encrypted_ballot[:-1] + bytes([b.encrypted_ballot[-1] ^ 1])

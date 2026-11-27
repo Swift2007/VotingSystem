@@ -14,10 +14,12 @@ from datetime import timedelta  # noqa: E402
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import create_engine, text  # noqa: E402
 
 from app import database  # noqa: E402
 from app.config import Settings  # noqa: E402
 from app.core.timeutil import utcnow  # noqa: E402
+from app.database import normalise_url  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.models import Election  # noqa: E402
 from app.services.auth import create_user  # noqa: E402
@@ -25,10 +27,24 @@ from app.services.auth import create_user  # noqa: E402
 PASSWORD = "correct-horse-battery-9"
 
 
+def _test_database_url(tmp_path) -> str:
+    """A temporary SQLite file, or TEST_DATABASE_URL (a THROWAWAY Postgres database:
+    its public schema is wiped before every test)."""
+    url = os.getenv("TEST_DATABASE_URL")
+    if not url:
+        return f"sqlite:///{tmp_path / 'test.db'}"
+    engine = create_engine(normalise_url(url))
+    with engine.begin() as conn:
+        conn.execute(text("DROP SCHEMA public CASCADE"))
+        conn.execute(text("CREATE SCHEMA public"))
+    engine.dispose()
+    return url
+
+
 @pytest.fixture
 def settings(tmp_path) -> Settings:
     return Settings(
-        database_url=f"sqlite:///{tmp_path / 'test.db'}",
+        database_url=_test_database_url(tmp_path),
         chain_data_dir=str(tmp_path / "nodes"),
         election_keys_dir=str(tmp_path / "keys"),
         node_count=3,
@@ -139,3 +155,11 @@ def h(client) -> Helpers:
 @pytest.fixture
 def admin(h) -> dict:
     return h.user("admin-1", "election_admin")
+
+
+def drop_update_guard(conn, table: str) -> None:
+    """Remove the append-only trigger so a test can simulate someone tampering with the database."""
+    if conn.dialect.name == "postgresql":
+        conn.exec_driver_sql(f"DROP TRIGGER trg_{table}_append_only ON {table}")
+    else:
+        conn.exec_driver_sql(f"DROP TRIGGER trg_{table}_no_update")

@@ -1,6 +1,8 @@
 """Admin access control, audit log, and the public chain API + tamper demo
 (README §3 Admin panel / Audit log, acceptance item 9; docs/blockchain.md "Tamper demo")."""
 
+from tests.conftest import drop_update_guard
+
 
 def test_non_admins_cannot_reach_admin_functions(h, admin):
     eid, _ = h.election(admin)
@@ -92,7 +94,7 @@ def test_database_tamper_is_detected(h, admin, chain, db):
     from app import database
     eid = voted_election(h, admin, chain, db)
     with database.engine.begin() as conn:
-        conn.exec_driver_sql("DROP TRIGGER trg_block_transactions_no_update")
+        drop_update_guard(conn, "block_transactions")
         conn.exec_driver_sql(
             f"UPDATE block_transactions SET tx_hash = '{'f' * 64}' WHERE election_id = {eid} AND height = 1 AND position = 0"
         )

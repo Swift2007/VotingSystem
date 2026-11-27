@@ -1,5 +1,6 @@
 """Ballot privacy and integrity (README critical req. 2 & 3, §4 Privacy/Integrity, acceptance item 4)."""
 import json
+import os
 import sqlite3
 from pathlib import Path
 
@@ -7,6 +8,8 @@ import pytest
 from sqlalchemy import inspect, text
 
 from app import database
+
+sqlite_only = pytest.mark.skipif(bool(os.getenv("TEST_DATABASE_URL")), reason="reads the SQLite file directly")
 
 
 def run(h, admin, chain, db):
@@ -42,6 +45,7 @@ def test_no_plaintext_choice_or_identity_in_chain_files(h, admin, chain, db, set
                                   "tx_count", "nonce", "difficulty", "sealed_by", "block_hash", "transactions"}
 
 
+@sqlite_only
 def test_no_plaintext_choice_in_database_ballots_or_audit_log(h, admin, chain, db, settings):
     eid, cands, codes = run(h, admin, chain, db)
     raw = sqlite3.connect(settings.database_url.removeprefix("sqlite:///"))
@@ -77,8 +81,19 @@ def test_audit_helper_refuses_secrets(db):
     db.rollback()
 
 
+@sqlite_only
 def test_ballot_key_never_in_database(h, admin, settings):
     eid, _ = h.election(admin)
     key_hex = (Path(settings.election_keys_dir) / f"election_{eid}.key").read_text().strip()
     raw = Path(settings.database_url.removeprefix("sqlite:///")).read_bytes()
     assert key_hex.encode() not in raw and bytes.fromhex(key_hex) not in raw
+
+
+@pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"), reason="PostgreSQL only")
+def test_postgres_tables_have_row_level_security(app):
+    """Supabase exposes the public schema over REST; RLS with no policies blocks that."""
+    with database.engine.connect() as conn:
+        rows = conn.execute(text(
+            "SELECT relname, relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE n.nspname = 'public' AND c.relkind = 'r'")).all()
+    assert rows and all(enabled for _, enabled in rows), rows

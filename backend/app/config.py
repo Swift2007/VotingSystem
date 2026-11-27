@@ -28,6 +28,16 @@ def _env_list(name: str, default: list[str]) -> list[str]:
     return [item.strip() for item in value.split(",") if item.strip()]
 
 
+def _data_dirs() -> tuple[Path, Path]:
+    """Chain and key folders. A server database gets its own, so its election ids
+    never collide with files created for the local SQLite database."""
+    url = os.getenv("DATABASE_URL") or "sqlite"
+    base = _BACKEND_DIR / "data"
+    if not url.startswith("sqlite"):
+        base = base / "postgres"
+    return base / "nodes", base / "keys"
+
+
 @dataclass(frozen=True)
 class Settings:
     app_title: str = "Voting System API"
@@ -69,11 +79,11 @@ class Settings:
         d = cls()
         return cls(
             app_title=os.getenv("APP_TITLE", d.app_title),
-            database_url=os.getenv("DATABASE_URL", d.database_url),
+            database_url=os.getenv("DATABASE_URL") or d.database_url,
             token_ttl_minutes=int(os.getenv("TOKEN_TTL_MINUTES", d.token_ttl_minutes)),
             max_failed_logins=int(os.getenv("MAX_FAILED_LOGINS", d.max_failed_logins)),
             lockout_minutes=int(os.getenv("LOCKOUT_MINUTES", d.lockout_minutes)),
-            chain_data_dir=os.getenv("CHAIN_DATA_DIR", d.chain_data_dir),
+            chain_data_dir=os.getenv("CHAIN_DATA_DIR") or str(_data_dirs()[0]),
             node_count=int(os.getenv("NODE_COUNT", d.node_count)),
             block_size=int(os.getenv("BLOCK_SIZE", d.block_size)),
             block_interval_seconds=int(os.getenv("BLOCK_INTERVAL_SECONDS", d.block_interval_seconds)),
@@ -81,7 +91,7 @@ class Settings:
             sealer_enabled=_env_bool("SEALER_ENABLED", d.sealer_enabled),
             sealer_tick_seconds=float(os.getenv("SEALER_TICK_SECONDS", d.sealer_tick_seconds)),
             enable_simulation_tools=_env_bool("ENABLE_SIMULATION_TOOLS", d.enable_simulation_tools),
-            election_keys_dir=os.getenv("ELECTION_KEYS_DIR", d.election_keys_dir),
+            election_keys_dir=os.getenv("ELECTION_KEYS_DIR") or str(_data_dirs()[1]),
             cors_origins=_env_list("CORS_ORIGINS", d.cors_origins),
             cors_origin_regex=os.getenv("CORS_ORIGIN_REGEX", d.cors_origin_regex),
             email_code_ttl_minutes=int(os.getenv("EMAIL_CODE_TTL_MINUTES", d.email_code_ttl_minutes)),

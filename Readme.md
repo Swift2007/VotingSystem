@@ -84,6 +84,7 @@ cd backend && python -m pytest
 * "Server error" on sign-in or sign-up: the page was opened from an address other than `localhost` / `127.0.0.1` (such as a network IP), so requests went to the static file server. Use http://localhost:5500/.
 * "Too many attempts": login and receipt checks are limited to 20/minute per IP; wait a minute.
 * Any `localhost` / `127.0.0.1` port may call the API; for other origins set `CORS_ORIGINS`.
+* Using Supabase instead of the local SQLite file: [docs/supabase.md](docs/supabase.md)
 * Docs: [API](docs/api.md) · [blockchain](docs/blockchain.md) · [privacy protocol](docs/protocol.md) · [decisions](docs/decisions.md) · [frontend wiring](Frontend/CONNECTING.md)
 
 ---

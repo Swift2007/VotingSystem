@@ -2,7 +2,7 @@
 
 * `configure(url)` (re)binds the engine. The app factory calls it at startup,
   and tests call it with a temporary SQLite file.
-* `init_db()` creates every table, then installs SQLite triggers that make
+* `init_db()` creates every table, then installs triggers that make
   the vote tables append-only. Even someone with SQL access through the app
   cannot UPDATE or DELETE a ballot, a voter-status row, a receipt or a chain
   block (README §4 Integrity: "Admins have no edit/delete vote function").
@@ -15,6 +15,14 @@ up front. With the default deferred mode, two concurrent vote requests can
 both read, then both try to write, and one fails with SQLITE_BUSY
 instead of waiting. IMMEDIATE + `busy_timeout` makes them queue safely. That
 matters for README critical requirement 1 (concurrent submissions).
+
+PostgreSQL / Supabase notes (docs/supabase.md)
+----------------------------------------------
+* The same one-writer-at-a-time behaviour comes from a transaction-level
+  advisory lock taken at the start of every transaction.
+* Row Level Security is switched on for every table with no policies, so
+  Supabase's public REST API (anon key) can read and write nothing. The app
+  connects as the table owner, which RLS does not restrict.
 """
 from collections.abc import Iterator
 
@@ -40,18 +48,39 @@ APPEND_ONLY_TABLES = (
 )
 
 
+_PG_LOCK_ID = 727_001  # arbitrary, app-wide advisory lock key
+
+_PG_APPEND_ONLY_FUNCTION = """
+CREATE OR REPLACE FUNCTION votex_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION '% is append-only', TG_TABLE_NAME;
+END $$
+"""
+
+
+def normalise_url(database_url: str) -> str:
+    """Accept the connection string as Supabase shows it (postgresql://...) and use psycopg 3."""
+    for prefix in ("postgres://", "postgresql://"):
+        if database_url.startswith(prefix):
+            return "postgresql+psycopg://" + database_url.removeprefix(prefix)
+    return database_url
+
+
 def configure(database_url: str) -> Engine:
     """Create the engine for `database_url` and bind the session factory to it."""
     global engine
     if engine is not None:
         engine.dispose()
 
-    is_sqlite = database_url.startswith("sqlite")
-    connect_args = {"check_same_thread": False, "timeout": 30} if is_sqlite else {}
-    engine = create_engine(database_url, connect_args=connect_args)
-
-    if is_sqlite:
+    database_url = normalise_url(database_url)
+    if database_url.startswith("sqlite"):
+        engine = create_engine(database_url, connect_args={"check_same_thread": False, "timeout": 30})
         _install_sqlite_hooks(engine)
+    else:
+        # prepare_threshold=None: Supabase's transaction pooler can't use prepared statements.
+        # pool_pre_ping: replace connections the server dropped while idle.
+        engine = create_engine(database_url, connect_args={"prepare_threshold": None}, pool_pre_ping=True)
+        _install_postgres_hooks(engine)
 
     SessionLocal.configure(bind=engine)
     return engine
@@ -74,6 +103,26 @@ def _install_sqlite_hooks(eng: Engine) -> None:
         conn.exec_driver_sql("BEGIN IMMEDIATE")
 
 
+def _install_postgres_hooks(eng: Engine) -> None:
+    @event.listens_for(eng, "begin")
+    def _on_begin(conn):
+        # Released automatically on commit/rollback. Queues transactions like BEGIN IMMEDIATE.
+        conn.exec_driver_sql(f"SELECT pg_advisory_xact_lock({_PG_LOCK_ID})")
+
+
+def _protect_postgres_tables() -> None:
+    with engine.begin() as conn:
+        conn.exec_driver_sql(_PG_APPEND_ONLY_FUNCTION.replace("%", "%%"))
+        for table in Base.metadata.tables:
+            conn.execute(text(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY"))
+        for table in APPEND_ONLY_TABLES:
+            conn.execute(text(
+                f"CREATE OR REPLACE TRIGGER trg_{table}_append_only "
+                f"BEFORE UPDATE OR DELETE OR TRUNCATE ON {table} "
+                f"FOR EACH STATEMENT EXECUTE FUNCTION votex_append_only()"
+            ))
+
+
 def init_db() -> None:
     """Create all tables (idempotent) and the append-only triggers."""
     import app.models  # noqa: F401  (registers every table on Base.metadata)
@@ -82,6 +131,9 @@ def init_db() -> None:
         raise RuntimeError("database.configure() must be called first")
 
     Base.metadata.create_all(engine)
+
+    if engine.dialect.name == "postgresql":
+        _protect_postgres_tables()
 
     if engine.dialect.name == "sqlite":
         with engine.begin() as conn:

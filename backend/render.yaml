@@ -14,6 +14,10 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.5
+      # Supabase: uncomment to use it instead of SQLite. Read docs/supabase.md first: the key and
+      # chain files then need a persistent disk, and seed_demo above adds an election on every start.
+      # - key: DATABASE_URL
+      #   sync: false
       # URL of the static site, no trailing slash, e.g. https://votex-web.onrender.com
       - key: CORS_ORIGINS
         sync: false

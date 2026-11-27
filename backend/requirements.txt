@@ -5,6 +5,9 @@ uvicorn[standard]>=0.30
 # Database
 sqlalchemy>=2.0
 
+# PostgreSQL / Supabase driver (not used with the default SQLite database)
+psycopg[binary]>=3.2.10
+
 # Ballot encryption (AES-256-GCM). The blockchain itself uses only the stdlib.
 cryptography>=42
 
