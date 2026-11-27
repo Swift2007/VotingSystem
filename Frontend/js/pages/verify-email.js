@@ -36,11 +36,8 @@ function refreshSubmit() {
 }
 
 function clearStatus() {
+  // The note (which shows the code in demo mode) stays visible while typing.
   if (errorBox) errorBox.hidden = true;
-  if (noteBox) {
-    noteBox.hidden = true;
-    noteBox.textContent = "";
-  }
   inputs.forEach((input) => input.removeAttribute("aria-invalid"));
 }
 

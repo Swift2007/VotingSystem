@@ -38,7 +38,7 @@ These test accounts are created by the seed script, so they skip the sign-up rul
 
 * a registration number like `CEN 01/05/24` or `FSN 01/56/24` (all caps),
 * an email ending in `@unilia.ac.mw`,
-* a password of 10+ characters with a number and a symbol.
+* a password of 8+ characters with a number and a symbol.
 
 It also opens a demo election for 2 hours. Re-run it later for a fresh one.
 
@@ -58,7 +58,7 @@ API: http://localhost:8000 · interactive docs: http://localhost:8000/docs · he
 
 ```bash
 cd Frontend
-python3 -m http.server 5500
+python3 -m http.server 5500 --bind 127.0.0.1
 ```
 
 Open **http://localhost:5500/** and sign in as `student01` / `demo-password`. (Serve over HTTP; don't open files with `file://`.) The frontend finds the API on port 8000 of the same host automatically. To point elsewhere, set `<meta name="api-base" content="https://...">` or `window.__VOTEX_API_BASE`.
@@ -81,6 +81,7 @@ cd backend && python -m pytest
 * All settings are optional environment variables; see [.env.example](.env.example) and [docs/setup.md](docs/setup.md).
 * Data lives in `backend/data/` (git-ignored). Delete that folder to reset everything, then re-run the seed script.
 * "Network error" on sign-in: the backend isn't running on port 8000, or the page was opened via `file://`.
+* "Server error" on sign-in or sign-up: the page was opened from an address other than `localhost` / `127.0.0.1` (such as a network IP), so requests went to the static file server. Use http://localhost:5500/.
 * "Too many attempts": login and receipt checks are limited to 20/minute per IP; wait a minute.
 * Any `localhost` / `127.0.0.1` port may call the API; for other origins set `CORS_ORIGINS`.
 * Docs: [API](docs/api.md) · [blockchain](docs/blockchain.md) · [privacy protocol](docs/protocol.md) · [decisions](docs/decisions.md) · [frontend wiring](Frontend/CONNECTING.md)

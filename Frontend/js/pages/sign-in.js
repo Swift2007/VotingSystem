@@ -96,7 +96,7 @@ if (redirectIfSignedIn()) {
     clearError();
 
     if (!idValue) {
-      setHint(identifierHint, identifier, "Enter your school email or registration number.");
+      setHint(identifierHint, identifier, "Enter your university email or registration number.");
       valid = false;
     }
     if (!pwValue) {

@@ -16,7 +16,7 @@ class AuthCredentials(BaseModel):
 
 REGNO_PATTERN = r"^[A-Z]{3} [0-9]{2}/[0-9]{2}/[0-9]{2}$"  # e.g. CEN 01/05/24
 EMAIL_PATTERN = r"^[^@\s]+@unilia\.ac\.mw$"
-MIN_NEW_PASSWORD = 10
+MIN_NEW_PASSWORD = 8
 
 
 def strong_password(value: str) -> str:

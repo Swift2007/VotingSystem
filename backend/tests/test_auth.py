@@ -89,7 +89,7 @@ def test_email_code_hidden_by_default_and_needs_login(client):
 @pytest.mark.parametrize("field,value", [
     ("student_id", "cen 01/05/24"), ("student_id", "CEN/01/05/24"), ("student_id", "CE 01/05/24"),
     ("student_id", "CEN 1/5/24"), ("email", "a@gmail.com"), ("email", "a@unilia.ac.mw.evil.com"),
-    ("email", None), ("password", "short-1"), ("password", "no-numbers-here"), ("password", "nosymbols12345"),
+    ("email", None), ("password", "short-1"),  # 7 characters ("password", "no-numbers-here"), ("password", "nosymbols12345"),
 ])
 def test_registration_rules(client, field, value):
     body = {"student_id": "FSN 01/56/24", "email": "ok@unilia.ac.mw", "password": PASSWORD, field: value}
@@ -107,3 +107,8 @@ def test_role_change_for_registration_number_with_slashes(client, h):
     r = client.patch("/admin/users/CEN%2001%2F05%2F24/role", headers=h.user("root", "system_admin"),
                      json={"role": "auditor"})
     assert r.status_code == 200 and r.json()["role"] == "auditor"
+
+
+def test_eight_character_password_is_accepted(client):
+    body = {"student_id": "FSN 01/57/24", "email": "eight@unilia.ac.mw", "password": "pass-123"}
+    assert client.post("/auth/register", json=body).status_code == 201

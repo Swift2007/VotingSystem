@@ -66,7 +66,7 @@ Roles: `student`, `election_admin`, `system_admin`, `auditor`.
 
 ### POST `/auth/register`
 ```json
-{"student_id": "CEN 01/05/24", "email": "name@unilia.ac.mw", "password": "ten-chars-1!", "full_name": "Amara Phiri"}
+{"student_id": "CEN 01/05/24", "email": "name@unilia.ac.mw", "password": "pass-123", "full_name": "Amara Phiri"}
 ```
 `201`:
 ```json
@@ -80,7 +80,7 @@ Roles: `student`, `election_admin`, `system_admin`, `auditor`.
 Rules (`422` otherwise):
 * `student_id`: registration number, three capital letters, a space, then `NN/NN/NN` (e.g. `FSN 01/56/24`).
 * `email`: required, must end in `@unilia.ac.mw`.
-* `password`: 10+ characters with at least one number and one symbol.
+* `password`: 8+ characters with at least one number and one symbol.
 
 Errors: `409` registration number or email taken · `429` rate limit.
 Self-registration always creates a **student**. To get an admin, register normally, then a

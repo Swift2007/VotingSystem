@@ -69,7 +69,7 @@ export function register(studentId, password, email = "") {
   }).then(rememberSession);
 }
 
-/** Sign in with registration number or school email (401 with generic message to avoid revealing which IDs exist). */
+/** Sign in with registration number or university email (401 with generic message to avoid revealing which IDs exist). */
 export function login(studentId, password) {
   return request("/auth/login", {
     method: "POST",

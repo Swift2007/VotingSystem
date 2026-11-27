@@ -1,5 +1,5 @@
 // Sign-up step 1 (Details). Validates locally, then POST /auth/register.
-// The registration number is the account ID and the school email is stored too,
+// The registration number is the account ID and the university email is stored too,
 // so students can sign in with either. On success the backend signs the user in (token stored by the service)
 // and the flow continues to verify-email.html.
 import { register } from "../../services/auth.service.js";
@@ -49,7 +49,7 @@ if (!redirectIfSignedIn()) {
   /** Live password-rule checklist; returns per-rule pass flags. */
   function checkPassword(value) {
     const checks = {
-      length: value.length >= 10,
+      length: value.length >= 8,
       number: /\d/.test(value),
       symbol: /[^A-Za-z0-9]/.test(value),
     };
@@ -126,7 +126,7 @@ if (!redirectIfSignedIn()) {
     const pwValue = password?.value ?? "";
 
     if (!emailValue.toLowerCase().endsWith(EMAIL_SUFFIX)) {
-      setInvalid(email, emailHint, `Use your school email ending in ${EMAIL_SUFFIX}.`);
+      setInvalid(email, emailHint, `Use your university email ending in ${EMAIL_SUFFIX}.`);
       firstBad ??= email;
     } else {
       setInvalid(email, null, "");
@@ -180,13 +180,13 @@ if (!redirectIfSignedIn()) {
       window.location.href = "./verify-email.html";
     } catch (error) {
       if (error?.status === 409) {
-        note("This registration number is already registered. ", {
+        note("That registration number or email is already registered. ", {
           href: "./sign-in.html",
           text: "Sign in instead →",
         });
         regno?.focus();
       } else if (error?.status === 422) {
-        note("Check your entries and try again.");
+        note("Check your entries: registration number like CEN 01/05/24, an @unilia.ac.mw email, and a strong password.");
       } else if (error?.status === 0) {
         note("Cannot reach the server. Check your connection and try again.");
       } else {

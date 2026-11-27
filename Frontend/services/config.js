@@ -7,6 +7,15 @@
 //
 // Note: cross-origin dev also needs FastAPI CORSMiddleware on the backend.
 
+// `python3 -m http.server` prints http://0.0.0.0:5500/ (or http://[::]:5500/).
+// Move to localhost so the API is found; otherwise requests hit the static
+// server and fail with "Server error".
+if (typeof window !== "undefined" && ["0.0.0.0", "[::]", "[::1]"].includes(window.location.hostname)) {
+  const url = new URL(window.location.href);
+  url.hostname = "localhost";
+  window.location.replace(url.href);
+}
+
 /** Base URL without trailing slash. */
 const fromMeta =
   typeof document !== "undefined"

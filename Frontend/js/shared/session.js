@@ -37,7 +37,8 @@ export function wireSignOut(selector = ".sign-out") {
 export function updateAccountUI() {
   const user = getSessionUser().trim();
   if (!user) return;
-  const initials = user
+  // Registration numbers ("CEN 01/05/24") show their department letters.
+  const initials = /^[A-Za-z]{3} \d/.test(user) ? user.slice(0, 2).toUpperCase() : user
     .split(/[\s@._-]+/)
     .filter(Boolean)
     .slice(0, 2)
