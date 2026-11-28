@@ -2,6 +2,10 @@
 // Falls back to normal navigation when fetch fails (e.g. opened via file://).
 // Page scripts re-execute per visit (cache-busted import) and register
 // interval/listener cleanup on window.__spaCleanups, which runs before swap.
+//
+// App-shell pages (.app > .sidebar + .main-col) use a persistent-shell swap:
+// the sidebar stays mounted and only .main-col is replaced, avoiding the
+// "full refresh" feel while keeping page scripts and styles in sync.
 import { refreshIcons } from "./icons.js";
 
 const MODULE_BY_PAGE = {
@@ -92,54 +96,116 @@ function syncMeta(doc) {
   if (next && current) current.setAttribute("content", next.getAttribute("content") ?? "");
 }
 
+function isAppShell(root) {
+  return Boolean(root?.querySelector?.(".app > .sidebar") && root?.querySelector?.(".app > .main-col"));
+}
+
+function updateSidebarActive(targetUrl) {
+  const sideNav = document.querySelector(".side-nav");
+  if (!sideNav) return;
+  const targetFile = new URL(targetUrl, location.href).pathname.split("/").pop() || "";
+  sideNav.querySelectorAll("a[href]").forEach((link) => {
+    const href = link.getAttribute("href") ?? "";
+    const linkFile = new URL(href, location.href).pathname.split("/").pop() || "";
+    if (linkFile && linkFile === targetFile) {
+      link.setAttribute("aria-current", "page");
+    } else {
+      link.removeAttribute("aria-current");
+    }
+  });
+}
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
 
 async function navigate(url, { push = true, replace = false } = {}) {
   const target = new URL(url, location.href);
   const animate = !reducedMotion();
+  const shellSwap = isAppShell(document);
+  const leavingClass = shellSwap ? "shell-leaving" : "page-leaving";
+  const mainCol = shellSwap ? document.querySelector(".app > .main-col") : null;
+
+  // Instant feedback: update sidebar active state before fetch resolves.
+  if (shellSwap) updateSidebarActive(target.href);
+
   if (animate) {
-    document.body.classList.add("page-leaving");
-    await sleep(180);
+    if (shellSwap && mainCol) {
+      mainCol.classList.add(leavingClass);
+    } else {
+      document.body.classList.add(leavingClass);
+    }
   }
 
-  runCleanups();
+  const leaveDelay = animate ? sleep(120) : Promise.resolve();
   let html;
   try {
-    const response = await fetch(target.href, { cache: "no-store" });
+    const [response] = await Promise.all([
+      fetch(target.href, { cache: "no-store" }),
+      leaveDelay,
+    ]);
     if (!response.ok) throw new Error("bad status");
     html = await response.text();
   } catch {
+    if (shellSwap && mainCol) mainCol.classList.remove(leavingClass);
     document.body.classList.remove("page-leaving");
     location.href = target.href; // fallback: full page load
     return;
   }
+
   const doc = new DOMParser().parseFromString(html, "text/html");
   resolveRelativeUrls(doc, target.href);
+  const targetIsShell = isAppShell(doc);
+  const canShellSwap = shellSwap && targetIsShell && Boolean(mainCol) && Boolean(doc.querySelector(".app > .main-col"));
+
+  runCleanups();
   syncStylesheets(doc);
   syncMeta(doc);
   document.title = doc.title;
-  document.body.innerHTML = doc.body.innerHTML;
-  document.body.classList.remove("page-leaving");
-  if (animate) {
-    document.body.classList.add("page-enter");
-    window.setTimeout(() => document.body.classList.remove("page-enter"), 220);
+
+  if (canShellSwap) {
+    const nextMain = doc.querySelector(".app > .main-col");
+    mainCol.innerHTML = nextMain.innerHTML;
+    mainCol.classList.remove("shell-leaving");
+    mainCol.style.willChange = "";
+    updateSidebarActive(target.href);
+    if (animate) {
+      mainCol.classList.add("shell-enter");
+      window.setTimeout(() => {
+        mainCol.classList.remove("shell-enter");
+        mainCol.style.willChange = "";
+      }, 160);
+    }
+  } else {
+    document.body.innerHTML = doc.body.innerHTML;
+    document.body.classList.remove("page-leaving");
+    if (animate) {
+      document.body.classList.add("page-enter");
+      window.setTimeout(() => document.body.classList.remove("page-enter"), 220);
+    }
   }
+
   refreshIcons();
-  window.setTimeout(() => refreshIcons(), 300);
+
   if (replace) history.replaceState({}, "", target.href);
   else if (push) history.pushState({}, "", target.href);
+
   try {
     await bootPage(target.href);
   } finally {
     refreshIcons();
   }
+
   if (target.hash) {
     document.querySelector(target.hash)?.scrollIntoView();
+  } else if (canShellSwap) {
+    const page = mainCol.querySelector(".page");
+    if (page) page.scrollTop = 0;
+    window.scrollTo(0, 0);
   } else {
     window.scrollTo(0, 0);
   }
-  const heading = document.querySelector("h1");
+
+  const heading = (canShellSwap ? mainCol : document).querySelector("h1");
   if (heading) {
     heading.setAttribute("tabindex", "-1");
     heading.focus({ preventScroll: true });
@@ -168,8 +234,14 @@ window.addEventListener("popstate", () => {
 window.__votexNavigate = navigate;
 
 if (!reducedMotion()) {
-  document.body.classList.add("page-enter");
-  window.setTimeout(() => document.body.classList.remove("page-enter"), 220);
+  const mainCol = document.querySelector(".app > .main-col");
+  if (isAppShell(document) && mainCol) {
+    mainCol.classList.add("shell-enter");
+    window.setTimeout(() => mainCol.classList.remove("shell-enter"), 160);
+  } else {
+    document.body.classList.add("page-enter");
+    window.setTimeout(() => document.body.classList.remove("page-enter"), 220);
+  }
 }
 
 // Boot the page we landed on (covers full loads and back/forward).

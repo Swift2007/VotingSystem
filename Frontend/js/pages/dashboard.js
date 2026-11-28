@@ -18,7 +18,7 @@ refreshIcons();
 window.addEventListener("load", refreshIcons, { once: true });
 
 // Delegated: covers API-rendered links.
-document.addEventListener("click", (event) => {
+const onReceiptLinkClick = (event) => {
   const link = event.target instanceof Element ? event.target.closest("[data-code]") : null;
   if (!link || !(link instanceof HTMLElement)) return;
   try {
@@ -26,7 +26,9 @@ document.addEventListener("click", (event) => {
   } catch {
     // Non-essential convenience only.
   }
-});
+};
+document.addEventListener("click", onReceiptLinkClick);
+(window.__spaCleanups ??= []).push(() => document.removeEventListener("click", onReceiptLinkClick));
 
 /** Status → pill class + action link for one election card. */
 function electionChrome(status, id) {

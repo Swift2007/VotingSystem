@@ -274,14 +274,38 @@ ol {
 body.page-leaving {
   opacity: 0;
   transform: translateY(4px);
-  transition: opacity 180ms ease, transform 180ms ease;
+  transition: opacity 180ms ease-out, transform 180ms ease-out;
 }
 
 body.page-enter {
-  animation: votex-page-enter 180ms ease;
+  animation: votex-page-enter 180ms ease-out;
 }
 
 @keyframes votex-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Persistent app-shell content transitions (sidebar stays mounted) */
+.main-col.shell-leaving {
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 120ms ease-out, transform 120ms ease-out;
+  will-change: opacity, transform;
+}
+
+.main-col.shell-enter {
+  animation: votex-shell-enter 160ms ease-out;
+  will-change: opacity, transform;
+}
+
+@keyframes votex-shell-enter {
   from {
     opacity: 0;
     transform: translateY(4px);
@@ -300,6 +324,16 @@ body.page-enter {
   }
 
   body.page-enter {
+    animation: none;
+  }
+
+  .main-col.shell-leaving {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .main-col.shell-enter {
     animation: none;
   }
 }
