@@ -2,6 +2,19 @@
 
 A student-council voting website: FastAPI backend, plain HTML/CSS/JS frontend, SQLite database and a simulated tamper-evident blockchain.
 
+## Test accounts
+
+All use the password **`demo-password`**. Sign in with the account name.
+
+| Account | Password | Role | What it can do |
+|---|---|---|---|
+| `student01` … `student10` | `demo-password` | student | vote once per election, verify receipts |
+| `admin` | `demo-password` | election admin | create elections, close, tally, publish |
+| `sysadmin` | `demo-password` | system admin | change roles, repair the blockchain |
+| `auditor` | `demo-password` | auditor | read-only oversight |
+
+These are for showcasing only. Anyone who reads this file can sign in as an admin on a deployment that has them.
+
 ## Quick start (local)
 
 ### Requirements
@@ -25,14 +38,7 @@ cd backend
 python -m scripts.seed_demo
 ```
 
-Creates test accounts, all with password **`demo-password`**:
-
-| Account | Role |
-|---|---|
-| `student01` … `student10` | student (can vote) |
-| `admin` | election admin (create elections, close, tally, publish) |
-| `sysadmin` | system admin |
-| `auditor` | auditor (read-only) |
+Creates the [test accounts](#test-accounts) above.
 
 These test accounts are created by the seed script, so they skip the sign-up rules. New sign-ups need:
 
@@ -40,7 +46,7 @@ These test accounts are created by the seed script, so they skip the sign-up rul
 * an email ending in `@unilia.ac.mw`,
 * a password of 8+ characters with a number and a symbol.
 
-It also opens a demo election for 2 hours. Re-run it later for a fresh one.
+It also opens a demo election for 2 hours. Re-run it later for a fresh one (`--if-needed` adds one only when none is open or upcoming).
 
 ### 3. Start the backend (terminal 1)
 
@@ -93,7 +99,7 @@ cd backend && python -m pytest
 
 # Project Plan
 
-> Simplified from *System Specifications Document v1.0*. This file covers **what we're building**, **the project structure**, and **how we'll build it together with AI agents**.
+> Simplified from *System Specifications Document v1.0*. This file covers **what we're building** and **the project structure**.
 
 ---
 
@@ -167,7 +173,7 @@ A website where students vote for student council candidates.
 | Layer | Choice |
 |---|---|
 | Frontend | HTML5, CSS3 + Tailwind CSS, JavaScript |
-| Backend | Python — **FastAPI** (recommended, see Section 9) |
+| Backend | Python — **FastAPI** (recommended, see Section 8) |
 | Database | Sqlite |
 | Blockchain | Start with a simple custom hash-chain in Python (prototype). Upgrade path: a real network or smart contract later |
 | API | REST over HTTPS |
@@ -230,13 +236,6 @@ voting-system/
 ├── scripts/                       # seed data, test-election generator, run helpers
 ├── tests/
 │   └── e2e/                       # full flow tests (sign in → vote → receipt → results)
-├── agents/                        # AI agent instructions (see Section 8)
-│   ├── AGENTS.md                  # shared rules every agent must follow
-│   ├── backend-agent.md
-│   ├── frontend-agent.md
-│   ├── blockchain-crypto-agent.md
-│   ├── test-qa-agent.md
-│   └── review-security-agent.md
 ├── docker-compose.yml             # app + PostgreSQL for local dev
 ├── .env.example                   # variable names only, never real secrets
 └── .gitignore
@@ -244,62 +243,7 @@ voting-system/
 
 ---
 
-## 8. How We Will Build It (Collaboration + AI Agents)
-
-### 8.1 Principles
-1. **Humans decide, agents draft.** AI agents write code, tests and docs. Teammates review and merge. Nothing merges unreviewed.
-2. **One owner per area.** Each workstream has a human owner and an AI agent that helps them.
-3. **Contract first.** `docs/api.md` is agreed *before* frontend and backend start, so both sides build in parallel.
-4. **Decisions go in writing.** Anything decided goes into `docs/decisions.md`, so agents and teammates read the same truth.
-5. **Small, frequent merges.** Short branches, small PRs.
-
-### 8.2 Workstreams and agents
-
-| Workstream | Human owner | AI agent | Output |
-|---|---|---|---|
-| Backend and database | _Teammate A_ | Backend agent | API, DB models, business rules |
-| Frontend and UX | _Teammate B_ | Frontend agent | Pages, Tailwind styling, API client |
-| Blockchain and vote protocol | _Teammate C_ | Blockchain/Crypto agent | Chain logic, vote protection, receipts, tally |
-| Testing and QA | _Shared / rotating_ | Test/QA agent | Tests for all critical requirements |
-| Review and security | _Shared / rotating_ | Review/Security agent | PR review, privacy and security checks |
-
-_(Fill in names. If we're only two people, combine workstreams: one takes Backend + Blockchain, the other takes Frontend + QA.)_
-
-### 8.3 Rules every AI agent follows (`agents/AGENTS.md`)
-- Read `docs/simplified.md`, `docs/decisions.md` and `docs/api.md` **before** writing code.
-- Only touch files in your own workstream folder. Ask before changing another area.
-- **Never** log, store or return plaintext vote choices, passwords or tokens.
-- **Never** create a link between a voter and their choice.
-- All security checks happen **on the server**, not just in the UI.
-- No real secrets in code. Use `.env`; update `.env.example` with names only.
-- Every feature ships with tests.
-- If a requirement is unclear, add a question to `docs/decisions.md` instead of guessing.
-- At the end of each task, write a short summary: what changed, what's untested, what's open.
-
-### 8.4 Git workflow
-- Branches: `main` (always working) → `dev` → `feature/<area>-<short-name>` (e.g. `feature/backend-vote-endpoint`).
-- One feature = one branch = one pull request.
-- Commit messages: `area: short description` (e.g. `backend: add one-vote constraint`).
-- **Every PR needs:** one human reviewer + a Review/Security agent pass + passing tests.
-- Pull `dev` at the start of every work session. Never push directly to `main`.
-
-### 8.5 Day-to-day loop
-1. Pick a task from the board (GitHub Projects, or a simple `TODO` table).
-2. Create a branch.
-3. Give your agent the task plus the files to read (spec, decisions, API contract).
-4. Review what the agent wrote. Run it. Fix it. Make sure you understand it.
-5. Agent writes tests, then you run them.
-6. Open a PR → Review/Security agent comments → teammate reviews → merge.
-7. Update `docs/decisions.md` if anything was decided.
-
-### 8.6 Keeping agents from stepping on each other
-- Separate folders per workstream (the structure in Section 7 already does this).
-- API contract changes go through a PR to `docs/api.md` that both owners approve.
-- Short weekly sync (or async message) to compare progress and resolve conflicts.
-
----
-
-## 9. Decisions to Make Before Coding
+## 8. Decisions to Make Before Coding
 
 These are the open questions from the spec, with a suggested default. Record the final choice in `docs/decisions.md`.
 
@@ -316,11 +260,11 @@ These are the open questions from the spec, with a suggested default. Record the
 
 ---
 
-## 10. Build Phases
+## 9. Build Phases
 
 | Phase | Goal | Done when |
 |---|---|---|
-| **0. Setup** | Repo, folders, Docker + PostgreSQL, agent files, decisions made | Everyone can run the empty app locally |
+| **0. Setup** | Repo, folders, Docker + PostgreSQL, decisions made | Everyone can run the empty app locally |
 | **1. Foundation** | DB models, sign-in, roles, election + candidate pages | A student can sign in and see an open election |
 | **2. Voting core** | Ballot validation, one-vote enforcement, vote protection | A student can vote exactly once |
 | **3. Blockchain** | Chain records votes, tx reference, receipt + verification | Receipt check works without revealing the choice |
@@ -329,7 +273,7 @@ These are the open questions from the spec, with a suggested default. Record the
 
 ---
 
-## 11. Done = These Pass (Acceptance Checklist)
+## 10. Done = These Pass (Acceptance Checklist)
 
 - [ ] Eligible student can sign in and see an open election
 - [ ] Ineligible user, or anyone outside the voting window, cannot vote
@@ -344,7 +288,7 @@ These are the open questions from the spec, with a suggested default. Record the
 
 ---
 
-## 12. Honest Limits
+## 11. Honest Limits
 
 Using a blockchain does **not** by itself make voting secure or anonymous. Security depends on identity controls, correct cryptography, hosting and testing. For this project:
 
