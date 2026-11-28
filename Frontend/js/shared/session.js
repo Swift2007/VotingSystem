@@ -35,26 +35,8 @@ export function wireSignOut(selector = ".sign-out") {
   });
 }
 
-/** Show stored name/ID initials in the topbar avatar (leaves demo text when unknown). */
-export function updateAccountUI() {
-  const name = getSessionName().trim();
-  const user = getSessionUser().trim();
-  const display = name || user;
-  if (!display) return;
-  // Registration numbers ("CEN/01/05/24") show their department letters.
-  const initials = !name && /^[A-Za-z]{3}\/\d/.test(display)
-    ? display.slice(0, 2).toUpperCase()
-    : display
-      .split(/[\s@._-]+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("");
-  document.querySelectorAll(".account-avatar").forEach((el) => {
-    el.textContent = initials || display.slice(0, 2).toUpperCase();
-    el.setAttribute("aria-label", `Signed in as ${display}`);
-  });
-}
+/** Account avatar removed from topbar; kept as no-op for compatibility. */
+export function updateAccountUI() {}
 
 export const ADMIN_ROLES = ["election_admin", "system_admin", "auditor"];
 
