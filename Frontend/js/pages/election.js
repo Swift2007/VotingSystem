@@ -221,7 +221,7 @@ async function confirmBallot() {
     }
     reviewNote.hidden = false;
     reviewNote.textContent = receipt
-      ? `Vote recorded. Your receipt: ${receipt}. It is shown only once, so keep it to verify counting. ${revealText}`
+      ? `Vote recorded. Receipt: ${receipt} (save it, shown once). ${revealText}`
       : "Vote recorded.";
     reviewButton.textContent = "Ballot submitted";
   } catch (error) {
