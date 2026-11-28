@@ -15,10 +15,13 @@ const noteBox = document.querySelector("#verify-note");
 const resendButton = document.querySelector("#resend-button");
 const resendTimer = document.querySelector("#resend-timer");
 const emailSlot = document.querySelector("#verify-email");
+const otpToast = document.querySelector("#otp-toast");
+const otpToastCode = document.querySelector("#otp-toast-code");
 
 const RESEND_SECONDS = 30;
 let remaining = RESEND_SECONDS;
 let timerId = 0;
+let devCode = "";
 
 // Show the address typed on the previous step, if available (email only).
 try {
@@ -32,8 +35,22 @@ function code() {
   return inputs.map((input) => input.value).join("");
 }
 
+function syncOtpToast() {
+  if (!otpToast || !otpToastCode) return;
+  const complete = code().length === inputs.length;
+  if (devCode && !complete) {
+    otpToastCode.textContent = devCode;
+    otpToast.hidden = false;
+    otpToast.classList.add("is-visible");
+  } else {
+    otpToast.hidden = true;
+    otpToast.classList.remove("is-visible");
+  }
+}
+
 function refreshSubmit() {
   if (submitButton) submitButton.disabled = code().length !== inputs.length;
+  syncOtpToast();
 }
 
 function clearStatus() {
@@ -104,7 +121,9 @@ function showNote(text) {
 async function requestCode() {
   try {
     const result = await sendEmailCode();
+    devCode = typeof result?.dev_code === "string" ? result.dev_code : "";
     showNote("A code was sent. Check your email or the server console if mail is not configured.");
+    syncOtpToast();
   } catch (error) {
     if (error?.status === 409) {
       goTo("./sign-up-done.html", { replace: true }); // already verified
