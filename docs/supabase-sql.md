@@ -19,6 +19,8 @@ even if its columns differ.
 | Table | Holds |
 |---|---|
 | `block_transactions` | ballot hashes in each block |
+| `chain_node_blocks` | each simulated node's own copy of the chains |
+| `election_keys` | ballot keys, encrypted with `KEY_ENCRYPTION_SECRET` |
 | `elections` | elections, voting window, tally and results document |
 | `users` | accounts for all roles (password and email code hashes only) |
 | `audit_log` | audit entries |
@@ -46,6 +48,20 @@ CREATE TABLE IF NOT EXISTS block_transactions (
     PRIMARY KEY (election_id, height, position)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ix_block_transactions_tx_hash ON block_transactions (tx_hash);
+
+CREATE TABLE IF NOT EXISTS chain_node_blocks (
+    node_id VARCHAR NOT NULL,
+    election_id INTEGER NOT NULL,
+    position INTEGER NOT NULL,
+    data TEXT NOT NULL,
+    PRIMARY KEY (node_id, election_id, position)
+);
+
+CREATE TABLE IF NOT EXISTS election_keys (
+    election_id INTEGER NOT NULL,
+    wrapped_key BYTEA NOT NULL,
+    PRIMARY KEY (election_id)
+);
 
 CREATE TABLE IF NOT EXISTS elections (
     id SERIAL NOT NULL,
@@ -182,6 +198,8 @@ CREATE TABLE IF NOT EXISTS results (
 -- 2. Row Level Security (no policies: the public API gets no access)
 
 ALTER TABLE block_transactions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE chain_node_blocks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE election_keys ENABLE ROW LEVEL SECURITY;
 ALTER TABLE elections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE audit_log ENABLE ROW LEVEL SECURITY;
@@ -234,14 +252,14 @@ COMMIT;
 SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;
 ```
 
-All 12 tables should be listed with `rowsecurity = true`.
+All 14 tables should be listed with `rowsecurity = true`.
 
 ## After running it
 
 * The SQL creates no accounts. Seed the demo ones with `python -m scripts.seed_demo` (with `DATABASE_URL` set),
   or create a first admin with `python -m scripts.create_admin <name>`.
 * Don't add RLS policies. Only the backend should access these tables.
-* Ballot keys and chain files are stored on the server's disk, not in these tables. See [supabase.md](supabase.md),
+* Ballot keys are stored encrypted, so the server also needs `KEY_ENCRYPTION_SECRET`. See [supabase.md](supabase.md),
   which also explains the voter-privacy limitation on PostgreSQL.
 
 This file mirrors `backend/app/models/` and `backend/app/database.py`. Update it when those change.

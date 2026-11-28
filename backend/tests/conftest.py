@@ -5,6 +5,8 @@ import tempfile
 # Must be set before `app` is imported anywhere (app.main builds a default app at import).
 _BOOT_DIR = tempfile.mkdtemp(prefix="votex-boot-")
 os.environ.setdefault("PASSWORD_HASH_ITERATIONS", "1000")
+os.environ["VOTEX_ENV_FILE"] = ""  # never let backend/.env point the tests at a real database
+os.environ.pop("DATABASE_CONNECTION_STRING", None)
 os.environ["DATABASE_URL"] = f"sqlite:///{_BOOT_DIR}/boot.db"
 os.environ["CHAIN_DATA_DIR"] = f"{_BOOT_DIR}/nodes"
 os.environ["ELECTION_KEYS_DIR"] = f"{_BOOT_DIR}/keys"
@@ -47,6 +49,7 @@ def settings(tmp_path) -> Settings:
         database_url=_test_database_url(tmp_path),
         chain_data_dir=str(tmp_path / "nodes"),
         election_keys_dir=str(tmp_path / "keys"),
+        key_encryption_secret="test-only-secret-" * 3,
         node_count=3,
         block_size=3,
         block_interval_seconds=3600,

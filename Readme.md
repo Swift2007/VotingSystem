@@ -44,6 +44,8 @@ It also opens a demo election for 2 hours. Re-run it later for a fresh one.
 
 ### 3. Start the backend (terminal 1)
 
+> If `backend/.env` contains a Supabase connection string, the app (and the seed script) use **Supabase**, not the local file. See [docs/supabase.md](docs/supabase.md). To force the local database, prefix commands with `DATABASE_URL=sqlite:///./data/voting.db`.
+
 ```bash
 cd backend
 DEV_SHOW_OTP=true ENABLE_SIMULATION_TOOLS=true python -m uvicorn app.main:app --reload --port 8000
@@ -79,7 +81,7 @@ cd backend && python -m pytest
 ### Configuration and troubleshooting
 
 * All settings are optional environment variables; see [.env.example](.env.example) and [docs/setup.md](docs/setup.md).
-* Data lives in `backend/data/` (git-ignored). Delete that folder to reset everything, then re-run the seed script.
+* Local (SQLite) data lives in `backend/data/` (git-ignored). Delete that folder to reset everything, then re-run the seed script.
 * "Network error" on sign-in: the backend isn't running on port 8000, or the page was opened via `file://`.
 * "Server error" on sign-in or sign-up: the page was opened from an address other than `localhost` / `127.0.0.1` (such as a network IP), so requests went to the static file server. Use http://localhost:5500/.
 * "Too many attempts": login and receipt checks are limited to 20/minute per IP; wait a minute.

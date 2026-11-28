@@ -45,7 +45,7 @@ function stripTrailingSlash(value) {
 export const API_BASE = stripTrailingSlash(fromMeta || fromGlobal || localDefault);
 
 /** Default per-request timeout; http.js aborts slower requests. */
-export const API_TIMEOUT_MS = 10000;
+export const API_TIMEOUT_MS = 30000;
 
 /** sessionStorage key for the Bearer token (tab-scoped, never in URL). */
 export const TOKEN_KEY = "votex-token";
