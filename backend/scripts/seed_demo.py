@@ -10,8 +10,10 @@ Creates (password for every account: demo-password):
 and an election "Student Council 2026 (demo)" that is OPEN for 2 hours, with
 candidates for President and Treasurer.
 
-Idempotent for users (existing ones are kept); creates a new election each run.
+Idempotent for users (existing ones are kept); creates a new election each run,
+or with --if-needed only when no election is open or upcoming.
 """
+import sys
 from datetime import timedelta
 from pathlib import Path
 
@@ -20,21 +22,21 @@ from sqlalchemy import select
 from app import database
 from app.config import settings
 from app.core.timeutil import utcnow
-from app.crypto.ballot import ElectionKeyStore
-from app.models import User
+from app.models import Election, User
 from app.services import admin as admin_service
 from app.services.auth import create_user
 from app.services.errors import Conflict
+from app.storage import make_key_store
 
 PASSWORD = "demo-password"
 
 
-def main() -> None:
+def main(if_needed: bool = False) -> None:
     if settings.database_url.startswith("sqlite:///"):
         Path(settings.database_url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
     database.configure(settings.database_url)
     database.init_db()
-    keys = ElectionKeyStore(settings.election_keys_dir)
+    keys = make_key_store(settings)
 
     with database.SessionLocal() as db:
         accounts = [("admin", "election_admin"), ("sysadmin", "system_admin"), ("auditor", "auditor")]
@@ -48,6 +50,9 @@ def main() -> None:
 
         admin = db.scalars(select(User).where(User.student_id == "admin")).one()
         now = utcnow()
+        if if_needed and db.scalars(select(Election.id).where(Election.closes_at > now)).first() is not None:
+            print("Demo accounts ready; an election is already open or upcoming.")
+            return
         election = admin_service.create_election(
             db, keys, admin, "Student Council 2026 (demo)", now + timedelta(minutes=1), now + timedelta(hours=2)
         )
@@ -64,4 +69,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    main(if_needed="--if-needed" in sys.argv[1:])

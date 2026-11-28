@@ -35,8 +35,14 @@ def test_no_table_links_users_to_ballots_or_receipts():
 
 def test_no_plaintext_choice_or_identity_in_chain_files(h, admin, chain, db, settings):
     eid, cands, codes = run(h, admin, chain, db)
-    for path in Path(settings.chain_data_dir).rglob("*.jsonl"):
-        content = path.read_text()
+    if os.getenv("TEST_DATABASE_URL"):  # node chains are rows, not files
+        with database.engine.connect() as conn:
+            copies = [(f"node row {i}", data) for i, data in
+                      enumerate(conn.execute(text("SELECT data FROM chain_node_blocks")).scalars())]
+    else:
+        copies = [(path, path.read_text()) for path in Path(settings.chain_data_dir).rglob("*.jsonl")]
+    assert copies
+    for path, content in copies:
         for needle in ("stud-AAA", "stud-BBB", "Unique-Name", "President", *codes):
             assert needle not in content, (needle, path)
         for line in content.splitlines():
@@ -97,3 +103,18 @@ def test_postgres_tables_have_row_level_security(app):
             "SELECT relname, relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
             "WHERE n.nspname = 'public' AND c.relkind = 'r'")).all()
     assert rows and all(enabled for _, enabled in rows), rows
+
+
+@pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"), reason="PostgreSQL only")
+def test_stored_ballot_keys_are_wrapped(h, admin, keys):
+    """Keys live in the database encrypted; the wrong secret opens nothing."""
+    from app.storage import DbElectionKeyStore
+    eid, _ = h.election(admin)
+    key = keys._key(eid)
+    with database.engine.connect() as conn:
+        stored = conn.execute(text("SELECT wrapped_key FROM election_keys")).scalar_one()
+    assert key not in bytes(stored) and key.hex().encode() not in bytes(stored)
+    with pytest.raises(RuntimeError, match="does not match"):
+        DbElectionKeyStore("a-different-secret-" * 3).check_secret()
+    with pytest.raises(RuntimeError, match="KEY_ENCRYPTION_SECRET"):
+        DbElectionKeyStore("")

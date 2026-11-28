@@ -14,6 +14,7 @@ held by a majority of nodes whose chains are valid and share a head hash.
 Anything else (invalid, behind, or forked) is reported per node.
 """
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -65,10 +66,12 @@ class NetworkAudit:
 
 
 class SimNetwork:
-    def __init__(self, data_dir: str | Path, node_count: int = 3) -> None:
+    def __init__(self, data_dir: str | Path, node_count: int = 3,
+                 node_factory: Callable[[str], SimNode] | None = None) -> None:
         if node_count < 1:
             raise ValueError("node_count must be at least 1")
-        self.nodes = [SimNode(f"node-{i + 1}", data_dir) for i in range(node_count)]
+        make = node_factory or (lambda node_id: SimNode(node_id, data_dir))
+        self.nodes = [make(f"node-{i + 1}") for i in range(node_count)]
 
     @property
     def majority(self) -> int:

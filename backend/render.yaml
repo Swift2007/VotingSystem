@@ -7,17 +7,19 @@ services:
     plan: free
     rootDir: backend
     buildCommand: pip install -r requirements.txt
-    # Seeds the demo accounts + a 2-hour election on every start (the free plan's disk is wiped on restart).
+    # Supabase holds all data. --if-needed adds a demo election only when none is open or upcoming.
     # --proxy-headers: rate limits apply per visitor, not to Render's proxy.
-    startCommand: python -m scripts.seed_demo && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    startCommand: python -m scripts.seed_demo --if-needed && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.5
-      # Supabase: uncomment to use it instead of SQLite. Read docs/supabase.md first: the key and
-      # chain files then need a persistent disk, and seed_demo above adds an election on every start.
-      # - key: DATABASE_URL
-      #   sync: false
+      # Supabase "Session pooler" connection string.
+      - key: DATABASE_CONNECTION_STRING
+        sync: false
+      # Same value as in backend/.env. Encrypts the ballot keys stored in Supabase.
+      - key: KEY_ENCRYPTION_SECRET
+        sync: false
       # URL of the static site, no trailing slash, e.g. https://votex-web.onrender.com
       - key: CORS_ORIGINS
         sync: false

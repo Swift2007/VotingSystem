@@ -1,4 +1,4 @@
-"""Command-line tamper demo for presentations. It works on the node files directly.
+"""Command-line tamper demo for presentations. It works on the nodes' own chain copies directly.
 
 Run from backend/ (server may be running or not):
 
@@ -11,8 +11,10 @@ the majority. See docs/blockchain.md, "Tamper demo".
 """
 import sys
 
+from app import database
 from app.blockchain.network import SimNetwork
 from app.config import settings
+from app.storage import node_factory
 
 
 def show(net: SimNetwork, election_id: int) -> None:
@@ -30,7 +32,8 @@ def main(argv: list[str]) -> int:
     if len(argv) < 2:
         print(__doc__)
         return 1
-    net = SimNetwork(settings.chain_data_dir, settings.node_count)
+    database.configure(settings.database_url)
+    net = SimNetwork(settings.chain_data_dir, settings.node_count, node_factory(settings))
     command, election_id = argv[0], int(argv[1])
     if command == "status":
         show(net, election_id)

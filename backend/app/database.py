@@ -20,12 +20,15 @@ PostgreSQL / Supabase notes (docs/supabase.md)
 ----------------------------------------------
 * The same one-writer-at-a-time behaviour comes from a transaction-level
   advisory lock taken at the start of every transaction.
+* GET requests only read, so they skip that lock.
+* Election keys and node chains are stored in tables (app/storage.py).
 * Row Level Security is switched on for every table with no policies, so
   Supabase's public REST API (anon key) can read and write nothing. The app
   connects as the table owner, which RLS does not restrict.
 """
 from collections.abc import Iterator
 
+from fastapi import Request
 from sqlalchemy import Engine, create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -35,6 +38,7 @@ class Base(DeclarativeBase):
 
 
 engine: Engine | None = None
+storage_engine: Engine | None = None  # PostgreSQL only: autocommit, no advisory lock (app/storage.py)
 SessionLocal = sessionmaker(expire_on_commit=False)
 
 # Tables that may only ever be INSERTed into.
@@ -68,9 +72,11 @@ def normalise_url(database_url: str) -> str:
 
 def configure(database_url: str) -> Engine:
     """Create the engine for `database_url` and bind the session factory to it."""
-    global engine
-    if engine is not None:
-        engine.dispose()
+    global engine, storage_engine
+    for old in (engine, storage_engine):
+        if old is not None:
+            old.dispose()
+    storage_engine = None
 
     database_url = normalise_url(database_url)
     if database_url.startswith("sqlite"):
@@ -79,8 +85,15 @@ def configure(database_url: str) -> Engine:
     else:
         # prepare_threshold=None: Supabase's transaction pooler can't use prepared statements.
         # pool_pre_ping: replace connections the server dropped while idle.
-        engine = create_engine(database_url, connect_args={"prepare_threshold": None}, pool_pre_ping=True)
+        connect_args: dict = {"prepare_threshold": None, "connect_timeout": 15}
+        if "supabase." in database_url and "sslmode=" not in database_url:
+            connect_args["sslmode"] = "require"
+        # Small pools: Supabase's session pooler allows about 15 connections in total.
+        engine = create_engine(database_url, connect_args=connect_args, pool_pre_ping=True,
+                               pool_size=3, max_overflow=4)
         _install_postgres_hooks(engine)
+        storage_engine = create_engine(database_url, connect_args=connect_args, isolation_level="AUTOCOMMIT",
+                                       pool_size=2, max_overflow=2, pool_recycle=280, pool_pre_ping=True)
 
     SessionLocal.configure(bind=engine)
     return engine
@@ -106,6 +119,8 @@ def _install_sqlite_hooks(eng: Engine) -> None:
 def _install_postgres_hooks(eng: Engine) -> None:
     @event.listens_for(eng, "begin")
     def _on_begin(conn):
+        if conn.get_execution_options().get("votex_read_only"):
+            return  # reads need no queue; this keeps page loads from waiting on each other
         # Released automatically on commit/rollback. Queues transactions like BEGIN IMMEDIATE.
         conn.exec_driver_sql(f"SELECT pg_advisory_xact_lock({_PG_LOCK_ID})")
 
@@ -159,9 +174,14 @@ def init_db() -> None:
                     ))
 
 
-def get_db() -> Iterator[Session]:
-    """FastAPI dependency: one session per request, always closed."""
-    db = SessionLocal()
+def read_session() -> Session:
+    """A session for reading only: on PostgreSQL it skips the writer lock."""
+    return SessionLocal(bind=engine.execution_options(votex_read_only=True))
+
+
+def get_db(request: Request) -> Iterator[Session]:
+    """FastAPI dependency: one session per request, always closed. GET requests only read."""
+    db = read_session() if request.method in ("GET", "HEAD") else SessionLocal()
     try:
         yield db
     finally:

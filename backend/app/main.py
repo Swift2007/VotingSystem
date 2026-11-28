@@ -38,6 +38,7 @@ from app.core.timeutil import utcnow
 from app.crypto.ballot import ElectionKeyStore
 from app.models import Election
 from app.services.errors import ServiceError
+from app.storage import DbElectionKeyStore, make_key_store, node_factory
 
 log = logging.getLogger("app")
 
@@ -48,7 +49,7 @@ def auto_finalize(chain: ChainService, keys: ElectionKeyStore, last_attempt: dic
     """Close and tally every election whose closing time has passed (one tick)."""
     from app.services.tally import run_tally
 
-    with database.SessionLocal() as db:
+    with database.read_session() as db:
         due = list(db.scalars(
             select(Election.id).where(Election.closes_at <= utcnow(), Election.tallied_at.is_(None))
         ))
@@ -86,6 +87,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        if isinstance(app.state.keys, DbElectionKeyStore):
+            app.state.keys.check_secret()
         with database.SessionLocal() as db:
             restored = app.state.chain.restore_mempool(db)
             if restored:
@@ -113,13 +116,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title=settings.app_title, lifespan=lifespan)
     app.state.settings = settings
-    app.state.keys = ElectionKeyStore(settings.election_keys_dir)
+    app.state.keys = make_key_store(settings)
     app.state.chain = ChainService(
         data_dir=settings.chain_data_dir,
         node_count=settings.node_count,
         difficulty=settings.pow_difficulty,
         block_size=settings.block_size,
         block_interval_seconds=settings.block_interval_seconds,
+        node_factory=node_factory(settings),
     )
     app.state.limiter = RateLimiter(settings.rate_limit_per_minute)
 

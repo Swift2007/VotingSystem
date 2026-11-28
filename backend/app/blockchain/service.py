@@ -42,8 +42,9 @@ class ChainService:
         difficulty: int,
         block_size: int,
         block_interval_seconds: float,
+        node_factory=None,
     ) -> None:
-        self.network = SimNetwork(data_dir, node_count)
+        self.network = SimNetwork(data_dir, node_count, node_factory)
         self.mempool = Mempool()
         self.difficulty = difficulty
         self.block_size = block_size
