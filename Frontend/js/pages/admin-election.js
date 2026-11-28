@@ -107,7 +107,7 @@ async function render() {
     list.appendChild(emptyState({
       icon: "users",
       title: "No candidates yet",
-      text: "Add candidates for each position so voters have choices when the election opens.",
+      text: "Add candidates for each position so voters have clear choices when the election opens.",
       tag: "li",
     }));
   }

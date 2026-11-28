@@ -116,8 +116,8 @@ try {
     if (items.length === 0) {
       page.appendChild(emptyState({
         icon: "trophy",
-        title: "No results published yet",
-        text: "Once an election closes and results are published, they’ll appear here for everyone to see.",
+        title: "No results to show yet",
+        text: "When an election closes and results are published, they’ll show up here for everyone.",
       }));
     }
     for (const item of items) page.appendChild(resultSection(item));

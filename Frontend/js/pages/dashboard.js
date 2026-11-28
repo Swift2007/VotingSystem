@@ -111,8 +111,8 @@ try {
     if (items.length === 0) {
       list.appendChild(emptyState({
         icon: "vote",
-        title: "No elections right now",
-        text: "When an election opens, it’ll show up here so you can cast your vote.",
+        title: "Nothing to vote on right now",
+        text: "When an election opens, you’ll see it here and can jump right in.",
         tag: "li",
       }));
     } else {
@@ -127,8 +127,8 @@ try {
     list.textContent = "";
     list.appendChild(emptyState({
       icon: "vote",
-      title: "Couldn’t load elections",
-      text: "Check your connection and refresh the page.",
+      title: "We couldn’t load elections",
+      text: "Check your connection, then give it another try.",
       tag: "li",
     }));
     paintStats([]);
@@ -146,8 +146,8 @@ try {
     if (recent.length === 0) {
       recentList.appendChild(emptyState({
         icon: "receipt-text",
-        title: "No receipts yet",
-        text: "Receipts are provided by the server when available.",
+        title: "No receipts here yet",
+        text: "Once you cast a vote, your receipt will show up here so you can check it anytime.",
         tag: "li",
       }));
     } else {

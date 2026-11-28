@@ -111,8 +111,8 @@ if (list) {
   if (items.length === 0) {
     list.appendChild(emptyState({
       icon: "receipt-text",
-      title: "No receipts yet",
-      text: "Receipts are provided by the server when available.",
+      title: "No receipts here yet",
+      text: "Once you cast a vote, your receipt will show up here so you can check it anytime.",
       tag: "li",
     }));
   }

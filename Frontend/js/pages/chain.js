@@ -90,8 +90,8 @@ async function refreshBlocks() {
     if (blocks.length === 0) {
       list.appendChild(emptyState({
         icon: "link",
-        title: "No blocks yet",
-        text: "The first block will appear here as soon as a vote is cast in this election.",
+        title: "No blocks here yet",
+        text: "The first block will appear here as soon as someone casts a vote in this election.",
         tag: "li",
       }));
     }
@@ -219,7 +219,7 @@ try {
     list.appendChild(emptyState({
       icon: "boxes",
       title: "No elections to explore yet",
-      text: "Once an election is created, its blockchain will show up here block by block.",
+      text: "Once an election is created, you’ll be able to explore its blockchain here, block by block.",
       tag: "li",
     }));
     refreshIcons();

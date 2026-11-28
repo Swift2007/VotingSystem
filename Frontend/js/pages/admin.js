@@ -72,7 +72,7 @@ async function load() {
       list.appendChild(emptyState({
         icon: "calendar-plus",
         title: "No elections yet",
-        text: "Create your first election to get started with candidates, voting, and results.",
+        text: "Create your first election to set up candidates, voting, and results.",
         tag: "li",
       }));
     }
