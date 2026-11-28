@@ -98,7 +98,7 @@ function receiptCard(item) {
   verify.className = "inline-link verify-link";
   verify.href = "./verify-receipt.html";
   verify.dataset.code = code;
-  verify.textContent = "Verify this receipt →";
+  verify.textContent = "Verify this receipt";
 
   li.append(top, row, verify);
   return li;

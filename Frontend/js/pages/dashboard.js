@@ -167,7 +167,7 @@ try {
         verify.className = "inline-link";
         verify.href = "./verify-receipt.html";
         verify.dataset.code = item?.code ?? "";
-        verify.textContent = "Verify →";
+        verify.textContent = "Verify";
         li.append(left, verify);
         recentList.appendChild(li);
       }
