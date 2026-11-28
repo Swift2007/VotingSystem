@@ -1,7 +1,9 @@
 // Client-side session guard. Server remains the enforcer for eligibility,
 // one-vote, and windows, this only keeps the UI honest (redirects,
 // sign-out clearing, avatar initials).
-import { getSessionRole, getSessionUser, isSignedIn, logout, me } from "../../services/auth.service.js";
+import { getSessionName, getSessionRole, getSessionUser, isSignedIn, logout, me, rememberProfile } from "../../services/auth.service.js";
+import { refreshIcons } from "./icons.js";
+import { goTo } from "./nav.js";
 
 const SIGN_IN_PAGE = "./sign-in.html";
 
@@ -33,33 +35,47 @@ export function wireSignOut(selector = ".sign-out") {
   });
 }
 
-/** Show stored ID initials in the topbar avatar (leaves demo text when unknown). */
+/** Show stored name/ID initials in the topbar avatar (leaves demo text when unknown). */
 export function updateAccountUI() {
+  const name = getSessionName().trim();
   const user = getSessionUser().trim();
-  if (!user) return;
-  // Registration numbers ("CEN 01/05/24") show their department letters.
-  const initials = /^[A-Za-z]{3} \d/.test(user) ? user.slice(0, 2).toUpperCase() : user
-    .split(/[\s@._-]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+  const display = name || user;
+  if (!display) return;
+  // Registration numbers ("CEN/01/05/24") show their department letters.
+  const initials = !name && /^[A-Za-z]{3}\/\d/.test(display)
+    ? display.slice(0, 2).toUpperCase()
+    : display
+      .split(/[\s@._-]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("");
   document.querySelectorAll(".account-avatar").forEach((el) => {
-    el.textContent = initials || user.slice(0, 2).toUpperCase();
-    el.setAttribute("aria-label", `Signed in as ${user}`);
+    el.textContent = initials || display.slice(0, 2).toUpperCase();
+    el.setAttribute("aria-label", `Signed in as ${display}`);
   });
 }
 
 export const ADMIN_ROLES = ["election_admin", "system_admin", "auditor"];
 
-/** Add Blockchain (everyone) and Administration (staff roles) to every sidebar. */
+/** Add Administration to staff sidebars. */
 function addRoleNav() {
   const list = document.querySelector(".side-nav");
-  if (!list || list.dataset.roleNav) return;
+  if (!list) return;
+  // Keep sidebar icons stable even if something mutates the nav later.
+  if (!list.dataset.iconObserver) {
+    list.dataset.iconObserver = "1";
+    const obs = new MutationObserver(() => {
+      try { refreshIcons(list); } catch (_) {}
+    });
+    obs.observe(list, { childList: true, subtree: true });
+  }
+  if (list.dataset.roleNav) return;
   list.dataset.roleNav = "1";
   const current = window.location.pathname.split("/").pop();
-  const items = [["./chain.html", "link", "Blockchain"]];
+  const items = [];
   if (ADMIN_ROLES.includes(getSessionRole())) items.push(["./admin.html", "landmark", "Administration"]);
+  let added = false;
   for (const [href, icon, label] of items) {
     if (list.querySelector(`a[href="${href}"]`)) continue;
     const li = document.createElement("li");
@@ -72,7 +88,9 @@ function addRoleNav() {
     a.append(i, label);
     li.appendChild(a);
     list.appendChild(li);
+    added = true;
   }
+  if (added) refreshIcons(list);
 }
 
 /** Where a signed-in user starts: staff go to Administration. */
@@ -93,14 +111,20 @@ export function requireAuth() {
   if (!isSignedIn()) {
     const current = window.location.pathname.split("/").pop() || "dashboard.html";
     const next = isSafeNext(current) ? `./${current}` : "./dashboard.html";
-    window.location.href = `${SIGN_IN_PAGE}?next=${encodeURIComponent(next)}`;
+    goTo(`${SIGN_IN_PAGE}?next=${encodeURIComponent(next)}`, { replace: true });
     return false;
   }
   // Background revalidation only, never blocks the page on network errors.
-  me().catch((error) => {
+  me().then((profile) => {
+    rememberProfile(profile);
+    updateAccountUI();
+    const heading = document.querySelector("#page-title");
+    const onDashboard = (window.location.pathname.split("/").pop() || "") === "dashboard.html";
+    if (heading && onDashboard) heading.textContent = "Welcome back";
+  }).catch((error) => {
     if (error?.status === 401) {
       logout();
-      window.location.href = SIGN_IN_PAGE;
+      goTo(SIGN_IN_PAGE, { replace: true });
     }
   });
   return true;
@@ -109,7 +133,7 @@ export function requireAuth() {
 /** Sign-in page helper: already signed in → skip straight to the app. */
 export function redirectIfSignedIn() {
   if (isSignedIn()) {
-    window.location.replace(loginRedirectTarget(homePage()));
+    goTo(loginRedirectTarget(homePage()), { replace: true });
     return true;
   }
   return false;

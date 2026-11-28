@@ -199,6 +199,77 @@
   margin-top: 2px;
 }
 
+/* Empty states */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 36px 20px;
+  text-align: center;
+  background: var(--card);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-card);
+  color: var(--dove);
+}
+
+.empty-state-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--soft-white);
+  color: var(--dove);
+  margin-bottom: 4px;
+}
+
+.empty-state-icon .lucide {
+  width: 20px;
+  height: 20px;
+}
+
+.empty-state-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-strong);
+}
+
+.empty-state-text {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--dove);
+  max-width: 38ch;
+}
+
+.empty-state .button,
+.empty-state .inline-link {
+  margin-top: 6px;
+}
+
+.mini-receipts > .empty-state,
+.mini-receipts > li.empty-state {
+  background: transparent;
+  border: 0;
+  border-bottom: 0;
+  padding: 24px 12px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.admin-list > li.empty-state {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 36px 20px;
+  background: var(--card);
+  border: 1px dashed var(--line);
+}
+
 @media (max-width: 760px) {
   .app {
     grid-template-columns: 1fr;

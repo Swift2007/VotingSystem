@@ -1,25 +1,24 @@
-// Dashboard overview: GET /elections via services/, rendered into the same
-// .election-cards as the static demo HTML. When the backend is missing
-// (network error), demo cards stay untouched so the page still previews.
-// Receipt handoff uses sessionStorage (never the URL) via delegation,
-// so dynamically rendered links work too.
+// Dashboard overview: GET /elections via services/, rendered into the election list.
+// When the backend is unavailable, show a friendly message instead of mock data.
 import { refreshIcons } from "../shared/icons.js";
-import { getSessionUser } from "../../services/auth.service.js";
+import { getSessionName, getSessionUser } from "../../services/auth.service.js";
 import { requireAuth } from "../shared/session.js";
 import { listElections } from "../../services/elections.service.js";
+import { listMyReceipts } from "../../services/receipt.service.js";
+import { emptyState } from "../shared/dom.js";
 
 // Signed-out visitors bounce to sign-in; sign-out links clear the token.
 requireAuth();
 
-const who = getSessionUser();
+const who = getSessionName() || getSessionUser();
 const heading = document.querySelector("#page-title");
 if (heading && who) heading.textContent = `Welcome, ${who}`;
 
 refreshIcons();
 window.addEventListener("load", refreshIcons, { once: true });
 
-// Delegated: covers both static demo links and API-rendered ones.
-document.addEventListener("click", (event) => {
+// Delegated: covers API-rendered links.
+const onReceiptLinkClick = (event) => {
   const link = event.target instanceof Element ? event.target.closest("[data-code]") : null;
   if (!link || !(link instanceof HTMLElement)) return;
   try {
@@ -27,7 +26,9 @@ document.addEventListener("click", (event) => {
   } catch {
     // Non-essential convenience only.
   }
-});
+};
+document.addEventListener("click", onReceiptLinkClick);
+(window.__spaCleanups ??= []).push(() => document.removeEventListener("click", onReceiptLinkClick));
 
 /** Status → pill class + action link for one election card. */
 function electionChrome(status, id) {
@@ -66,7 +67,14 @@ function electionCard(item) {
   side.className = "election-side";
   const pill = document.createElement("span");
   pill.className = `pill ${chrome.pill}`;
-  pill.textContent = item?.status_label ?? chrome.label;
+  const pillIconName = status === "open" ? "check" : status === "upcoming" ? "clock" : "";
+  if (pillIconName) {
+    const pillIcon = document.createElement("i");
+    pillIcon.dataset.lucide = pillIconName;
+    pillIcon.setAttribute("aria-hidden", "true");
+    pill.append(pillIcon);
+  }
+  pill.append(item?.status_label ?? chrome.label);
   side.appendChild(pill);
 
   if (chrome.action) {
@@ -92,18 +100,90 @@ function paintStats(items) {
   if (tiles[2]) tiles[2].textContent = String(by("upcoming"));
 }
 
-// API-first: replace demo cards only when the backend answers.
-// Expected: an array, or { elections: [...] }. Anything else keeps demo HTML.
+// API-first: replace cards with API results when available.
+// Expected: an array, or { elections: [...] }.
 try {
   const data = await listElections();
   const items = Array.isArray(data) ? data : data?.elections;
   const list = document.querySelector(".election-cards");
-  if (Array.isArray(items) && items.length > 0 && list) {
+  if (Array.isArray(items) && list) {
     list.textContent = "";
-    for (const item of items) list.appendChild(electionCard(item));
+    if (items.length === 0) {
+      list.appendChild(emptyState({
+        icon: "vote",
+        title: "Nothing to vote on right now",
+        text: "When an election opens, you’ll see it here and can jump right in.",
+        tag: "li",
+      }));
+    } else {
+      for (const item of items) list.appendChild(electionCard(item));
+    }
     paintStats(items);
     refreshIcons();
   }
 } catch {
-  // status 0 (backend missing/offline): static demo HTML remains as preview.
+  const list = document.querySelector(".election-cards");
+  if (list) {
+    list.textContent = "";
+    list.appendChild(emptyState({
+      icon: "vote",
+      title: "We couldn’t load elections",
+      text: "Check your connection, then give it another try.",
+      tag: "li",
+    }));
+    paintStats([]);
+    refreshIcons();
+  }
+}
+
+// Recent receipts: render from local browser storage, with a friendly empty state.
+try {
+  const receipts = await listMyReceipts();
+  const recentList = document.querySelector(".mini-receipts");
+  if (recentList) {
+    recentList.textContent = "";
+    const recent = Array.isArray(receipts) ? receipts.slice(0, 3) : [];
+    if (recent.length === 0) {
+      recentList.appendChild(emptyState({
+        icon: "receipt-text",
+        title: "No receipts here yet",
+        text: "Once you cast a vote, your receipt will show up here so you can check it anytime.",
+        tag: "li",
+      }));
+    } else {
+      for (const item of recent) {
+        const li = document.createElement("li");
+        const left = document.createElement("div");
+        const code = document.createElement("p");
+        code.className = "mini-code";
+        code.textContent = item?.code ?? "";
+        const meta = document.createElement("p");
+        meta.className = "receipt-meta";
+        const title = item?.election_title ?? "Election";
+        const when = item?.cast_at ? new Date(item.cast_at).toLocaleDateString() : "";
+        meta.textContent = when ? `${title} · ${when}` : title;
+        left.append(code, meta);
+        const verify = document.createElement("a");
+        verify.className = "inline-link";
+        verify.href = "./verify-receipt.html";
+        verify.dataset.code = item?.code ?? "";
+        verify.textContent = "Verify →";
+        li.append(left, verify);
+        recentList.appendChild(li);
+      }
+    }
+    refreshIcons();
+  }
+} catch {
+  const recentList = document.querySelector(".mini-receipts");
+  if (recentList) {
+    recentList.textContent = "";
+    recentList.appendChild(emptyState({
+      icon: "receipt-text",
+      title: "No receipts yet",
+      text: "Receipts are provided by the server when available.",
+      tag: "li",
+    }));
+    refreshIcons();
+  }
 }

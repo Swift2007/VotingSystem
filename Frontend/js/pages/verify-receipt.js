@@ -6,6 +6,7 @@ import { getBlock } from "../../services/chain.service.js";
 import { computeBlockHash, merkleRootFromProof } from "../shared/merkle.js";
 import { el, hashSpan } from "../shared/dom.js";
 import { normalizeReceiptCode, verifyReceipt } from "../../services/receipt.service.js";
+import { goTo } from "../shared/nav.js";
 
 // Signed-out visitors bounce to sign-in; sign-out links clear the token.
 requireAuth();
@@ -128,7 +129,7 @@ form?.addEventListener("submit", async (event) => {
     }
   } catch (error) {
     if (error?.status === 401) {
-      window.location.href = "./sign-in.html";
+      goTo("./sign-in.html", { replace: true });
       return;
     }
     input.setAttribute("aria-invalid", "true");

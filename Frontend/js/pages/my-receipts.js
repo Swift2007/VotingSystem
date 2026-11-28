@@ -1,9 +1,8 @@
-// My Receipts: receipts saved in this browser when the vote was cast (the server
-// keeps only a hash, so this is the only copy), rendered into .receipt-list.
-// Copy + verify handoff work on the rendered cards.
+// My Receipts: shows receipt data from the backend when available.
 import { refreshIcons } from "../shared/icons.js";
 import { requireAuth } from "../shared/session.js";
 import { listMyReceipts } from "../../services/receipt.service.js";
+import { emptyState } from "../shared/dom.js";
 
 // Signed-out visitors bounce to sign-in; sign-out links clear the token.
 requireAuth();
@@ -73,7 +72,10 @@ function receiptCard(item) {
 
   const pill = document.createElement("span");
   pill.className = `pill ${counted ? "pill-counted" : "pill-recorded"}`;
-  pill.textContent = counted ? "Counted" : "Recorded";
+  const pillIcon = document.createElement("i");
+  pillIcon.dataset.lucide = counted ? "check" : "clock";
+  pillIcon.setAttribute("aria-hidden", "true");
+  pill.append(pillIcon, counted ? "Counted" : "Recorded");
   top.append(head, pill);
 
   const row = document.createElement("div");
@@ -84,7 +86,12 @@ function receiptCard(item) {
   copy.className = "copy-btn";
   copy.type = "button";
   copy.dataset.copy = code;
-  copy.textContent = "Copy";
+  const copyIcon = document.createElement("i");
+  copyIcon.dataset.lucide = "copy";
+  copyIcon.setAttribute("aria-hidden", "true");
+  const copyLabel = document.createElement("span");
+  copyLabel.textContent = "Copy";
+  copy.append(copyIcon, copyLabel);
   row.append(codeEl, copy);
 
   const verify = document.createElement("a");
@@ -102,10 +109,12 @@ const list = document.querySelector(".receipt-list");
 if (list) {
   list.textContent = "";
   if (items.length === 0) {
-    const empty = document.createElement("li");
-    empty.className = "receipt-meta";
-    empty.textContent = "No receipts yet. Receipts from votes cast in this browser appear here; keep the code you were shown to verify later.";
-    list.appendChild(empty);
+    list.appendChild(emptyState({
+      icon: "receipt-text",
+      title: "No receipts here yet",
+      text: "Once you cast a vote, your receipt will show up here so you can check it anytime.",
+      tag: "li",
+    }));
   }
   for (const item of items) list.appendChild(receiptCard(item));
   wireCopyButtons(list);

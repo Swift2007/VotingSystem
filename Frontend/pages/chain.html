@@ -48,7 +48,7 @@
 
         <main class="page" aria-labelledby="page-title">
           <h1 id="page-title">Blockchain explorer</h1>
-          <p class="page-sub">Every ballot becomes a hash inside a block. Each block points at the one before it, so changing anything breaks the chain.</p>
+          <p class="page-sub">Every ballot becomes a hash inside a block. Each block points to the one before it, so any change breaks the chain.</p>
 
           <div class="chain-toolbar">
             <label for="election-select">Election</label>
@@ -76,7 +76,7 @@
 
           <section aria-labelledby="tamper-title" id="tamper-panel" hidden>
             <h2 class="section-title" id="tamper-title">Tamper demo (system admin)</h2>
-            <p class="page-sub">Corrupt one node's copy, then run “Verify chain” to see it caught by the majority. “Repair” copies the majority chain back.</p>
+            <p class="page-sub">Try changing one node’s copy, then run “Verify chain” to see it get caught. “Repair” restores the majority chain.</p>
             <div class="tamper-row">
               <label>Node <select id="tamper-node"></select></label>
               <label>Block height <input id="tamper-height" type="number" min="0" value="1"></label>

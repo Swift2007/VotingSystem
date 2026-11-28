@@ -8,14 +8,15 @@ import { getElection, listCandidates } from "../../services/elections.service.js
 import {
   addCandidate, closeElection, deleteCandidate, getTurnout, publishResults, tallyElection,
 } from "../../services/admin.service.js";
-import { el, fmtTime } from "../shared/dom.js";
+import { el, fmtTime, emptyState } from "../shared/dom.js";
+import { goTo } from "../shared/nav.js";
 
 requireAuth();
 refreshIcons();
 window.addEventListener("load", refreshIcons, { once: true });
 
 const role = getSessionRole();
-if (!ADMIN_ROLES.includes(role)) window.location.replace("./dashboard.html");
+if (!ADMIN_ROLES.includes(role)) goTo("./dashboard.html", { replace: true });
 const canEdit = role === "election_admin";
 
 const ID = Number(new URLSearchParams(window.location.search).get("id"));
@@ -102,7 +103,14 @@ async function render() {
   document.querySelector("#cand-form").hidden = !editable;
   const list = document.querySelector("#cand-list");
   list.textContent = "";
-  if (candidates.length === 0) list.appendChild(el("li", "receipt-meta", "No candidates yet."));
+  if (candidates.length === 0) {
+    list.appendChild(emptyState({
+      icon: "users",
+      title: "No candidates yet",
+      text: "Add candidates for each position so voters have clear choices when the election opens.",
+      tag: "li",
+    }));
+  }
   for (const c of candidates) {
     const li = el("li");
     li.appendChild(el("span", "", `${c.position}, ${c.full_name}`));
@@ -110,14 +118,18 @@ async function render() {
     list.appendChild(li);
   }
 
+  refreshIcons();
 }
 
 document.querySelector("#cand-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  const submit = event.target.querySelector('[type="submit"]');
+  if (submit?.disabled) return;
   const name = document.querySelector("#cand-name");
   const position = document.querySelector("#cand-position");
   const manifesto = document.querySelector("#cand-manifesto");
   if (!name.value.trim() || !position.value.trim()) return say(actionNote, "Enter a name and a position.");
+  if (submit) { submit.disabled = true; submit.textContent = "Adding…"; }
   try {
     await addCandidate(ID, name.value.trim(), position.value.trim(), manifesto.value.trim());
     name.value = "";
@@ -125,7 +137,9 @@ document.querySelector("#cand-form").addEventListener("submit", async (event) =>
     say(actionNote, "");
     await render();
   } catch (error) {
-    say(actionNote, error?.message || "Could not add the candidate.");
+    say(actionNote, error?.status === 0 ? "Can’t reach the server. Check your connection and try again." : error?.message || "Could not add the candidate.");
+  } finally {
+    if (submit) { submit.disabled = false; submit.textContent = "Add candidate"; }
   }
 });
 
@@ -133,6 +147,6 @@ try {
   if (!Number.isInteger(ID) || ID <= 0) throw new Error("Choose an election from Administration.");
   await render();
 } catch (error) {
-  if (error?.status === 401) window.location.href = "./sign-in.html";
+  if (error?.status === 401) goTo("./sign-in.html", { replace: true });
   else say(actionNote, error?.message || "Could not load the election.");
 }

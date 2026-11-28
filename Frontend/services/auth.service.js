@@ -7,8 +7,9 @@ import { clearToken, getToken, request, setToken } from "./http.js";
 /** sessionStorage key for the display ID (token itself lives under TOKEN_KEY). */
 const SESSION_USER_KEY = "votex-user";
 const SESSION_ROLE_KEY = "votex-role";
+const SESSION_NAME_KEY = "votex-name";
 
-/** Store token + ID after register/login so the UI survives SPA swaps. */
+/** Store token + identity details after register/login so the UI survives SPA swaps. */
 function rememberSession(payload) {
   setToken(payload?.access_token ?? "");
   try {
@@ -16,8 +17,11 @@ function rememberSession(payload) {
       window.sessionStorage.setItem(SESSION_USER_KEY, payload.user.student_id);
     }
     if (payload?.user?.role) window.sessionStorage.setItem(SESSION_ROLE_KEY, payload.user.role);
+    if (payload?.user?.full_name) {
+      window.sessionStorage.setItem(SESSION_NAME_KEY, payload.user.full_name);
+    }
   } catch {
-    // Display ID is convenience only; auth still works via the token.
+    // Display details are convenience only; auth still works via the token.
   }
   return payload;
 }
@@ -31,7 +35,26 @@ export function getSessionUser() {
   }
 }
 
-/** Role from login: student | election_admin | system_admin | auditor ("" when unknown). */
+/** Last signed-in full name for greetings/avatars ("" when unknown). */
+export function getSessionName() {
+  try {
+    return window.sessionStorage.getItem(SESSION_NAME_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/** Cache name/email from a /auth/me profile response. */
+export function rememberProfile(profile) {
+  try {
+    if (profile?.full_name) window.sessionStorage.setItem(SESSION_NAME_KEY, profile.full_name);
+    if (profile?.student_id) window.sessionStorage.setItem(SESSION_USER_KEY, profile.student_id);
+    if (profile?.role) window.sessionStorage.setItem(SESSION_ROLE_KEY, profile.role);
+  } catch {
+    // Convenience only.
+  }
+  return profile;
+}
 export function getSessionRole() {
   try {
     return window.sessionStorage.getItem(SESSION_ROLE_KEY) ?? "";
@@ -56,6 +79,7 @@ export function logout() {
   try {
     window.sessionStorage.removeItem(SESSION_USER_KEY);
     window.sessionStorage.removeItem(SESSION_ROLE_KEY);
+    window.sessionStorage.removeItem(SESSION_NAME_KEY);
   } catch {
     // Ignore storage failures on logout.
   }

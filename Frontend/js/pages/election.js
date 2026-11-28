@@ -3,6 +3,7 @@ import { requireAuth } from "../shared/session.js";
 import { submitBallot } from "../../services/ballot.service.js";
 import { getElection, listCandidates, getVoterState, listElections } from "../../services/elections.service.js";
 import { saveReceipt } from "../../services/receipt.service.js";
+import { goTo } from "../shared/nav.js";
 
 // Signed-out visitors bounce to sign-in; sign-out links clear the token.
 requireAuth();
@@ -226,7 +227,7 @@ async function confirmBallot() {
   } catch (error) {
     if (error?.status === 401) {
       // Stale token: session guard will bounce to sign-in on next boot.
-      window.location.href = "./sign-in.html";
+      goTo("./sign-in.html", { replace: true });
       return;
     }
     reviewArmed = false;
@@ -294,12 +295,17 @@ async function init() {
     } else if (election.status !== "open") {
       loadNote.textContent = election.status === "upcoming" ? "Voting has not opened yet." : "Voting is closed.";
     } else {
-      loadNote.hidden = true;
       renderBallot(candidates);
+      if (POSITIONS.length === 0) {
+        loadNote.hidden = false;
+        loadNote.textContent = "No candidates have been added to this election yet. Check back a little later.";
+      } else {
+        loadNote.hidden = true;
+      }
     }
   } catch (error) {
     if (error?.status === 401) {
-      window.location.href = "./sign-in.html";
+      goTo("./sign-in.html", { replace: true });
       return;
     }
     loadNote.textContent = error?.status === 404

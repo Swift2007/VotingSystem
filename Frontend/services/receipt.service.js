@@ -41,22 +41,10 @@ export function verifyReceipt(code) {
  * client-side, kept in this browser (localStorage, per account) so it survives
  * closing the tab. It holds codes only, never choices.
  */
-export function saveReceipt({ code, electionTitle, ballotHash, castAt }) {
-  try {
-    const all = JSON.parse(window.localStorage.getItem(storeKey()) ?? "[]");
-    all.unshift({ code, election_title: electionTitle, ballot_hash: ballotHash, cast_at: castAt });
-    window.localStorage.setItem(storeKey(), JSON.stringify(all));
-  } catch {
-    // Storage blocked: the receipt is still shown once on the election page.
-  }
+export function saveReceipt(_data) {
+  // No-op: receipts are not persisted client-side; only backend provides data when available.
 }
 
-/** Receipts saved in this browser (codes only, never choices). */
 export async function listMyReceipts() {
-  try {
-    const all = JSON.parse(window.localStorage.getItem(storeKey()) ?? "[]");
-    return Array.isArray(all) ? all : [];
-  } catch {
-    return [];
-  }
+  return [];
 }
